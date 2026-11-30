@@ -486,7 +486,7 @@ export default function ClienteDetailPage({ params }: { params: Promise<{ id: st
                 </div>
                 <div className="sm:col-span-2">
                   <label className="text-xs font-semibold text-gray-500 mb-1 block">Fotos</label>
-                  <PhotoUploader photos={propForm.photos} onChange={(photos) => setPropForm((p) => ({ ...p, photos }))} maxPhotos={8} />
+                  <PhotoUploader photos={propForm.photos} onChange={(photos) => setPropForm((p) => ({ ...p, photos }))} maxPhotos={15} />
                 </div>
               </div>
               <button onClick={addPropuesta} disabled={savingProp} className="bg-blue-600 text-white hover:bg-blue-700 px-5 py-2 rounded-xl text-sm font-medium disabled:opacity-50">
