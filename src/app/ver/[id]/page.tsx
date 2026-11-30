@@ -28,6 +28,7 @@ const T = {
     empty: "Aún no hay opciones. Te avisaré cuando agregue algunas.",
     liked: "Te interesan", discarded: "Descartadas", noPhotos: "Sin fotos", photo: "Foto",
     details: "Ver más detalles →", yes: "Me interesa", noThanks: "No, gracias", no: "No me interesa",
+    tapZoom: "Toca una foto para verla completa", close: "Cerrar",
   },
   en: {
     invalid: "This link is invalid or has expired.", hello: "Hi",
@@ -35,6 +36,7 @@ const T = {
     empty: "No options yet. I'll let you know when I add some.",
     liked: "You're interested", discarded: "Dismissed", noPhotos: "No photos", photo: "Photo",
     details: "See more details →", yes: "I'm interested", noThanks: "No, thanks", no: "Not interested",
+    tapZoom: "Tap a photo to see it full size", close: "Close",
   },
 };
 
@@ -183,9 +185,66 @@ export default function VerPropuestasPage({ params }: { params: Promise<{ id: st
   );
 }
 
+function Lightbox({ photos, startIndex, lang, onClose }: { photos: string[]; startIndex: number; lang: Lang; onClose: () => void }) {
+  const [idx, setIdx] = useState(startIndex);
+  const t = T[lang];
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowLeft") setIdx((i) => Math.max(0, i - 1));
+      if (e.key === "ArrowRight") setIdx((i) => Math.min(photos.length - 1, i + 1));
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = ""; window.removeEventListener("keydown", onKey); };
+  }, [photos.length, onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center" onClick={onClose}>
+      <button
+        onClick={onClose}
+        aria-label={t.close}
+        className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center text-2xl leading-none hover:bg-white/25"
+      >
+        ×
+      </button>
+
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={photos[idx]}
+        alt={`${t.photo} ${idx + 1}`}
+        className="max-h-[90vh] max-w-[95vw] object-contain select-none"
+        onClick={(e) => e.stopPropagation()}
+      />
+
+      {photos.length > 1 && (
+        <>
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-white/15 text-white text-sm font-medium px-3 py-1 rounded-full">
+            {idx + 1} / {photos.length}
+          </div>
+          {idx > 0 && (
+            <button
+              onClick={(e) => { e.stopPropagation(); setIdx(idx - 1); }}
+              className="absolute left-3 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/15 text-white flex items-center justify-center text-3xl hover:bg-white/25"
+            >‹</button>
+          )}
+          {idx < photos.length - 1 && (
+            <button
+              onClick={(e) => { e.stopPropagation(); setIdx(idx + 1); }}
+              className="absolute right-3 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/15 text-white flex items-center justify-center text-3xl hover:bg-white/25"
+            >›</button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 function PhotoCarousel({ photos, lang }: { photos: string[]; lang: Lang }) {
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
+  const [lightbox, setLightbox] = useState<number | null>(null);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -215,11 +274,21 @@ function PhotoCarousel({ photos, lang }: { photos: string[]; lang: Lang }) {
             key={i}
             src={url}
             alt={`${T[lang].photo} ${i + 1}`}
-            className="w-full aspect-[4/3] object-cover flex-shrink-0 snap-center"
+            onClick={() => setLightbox(i)}
+            className="w-full aspect-[4/3] object-cover flex-shrink-0 snap-center cursor-zoom-in"
             style={{ minWidth: "100%" }}
           />
         ))}
       </div>
+
+      {/* Zoom hint */}
+      <div className="absolute bottom-3 right-3 bg-black/60 text-white text-[10px] font-medium px-2 py-1 rounded-full pointer-events-none">
+        🔍 {T[lang].tapZoom}
+      </div>
+
+      {lightbox !== null && (
+        <Lightbox photos={photos} startIndex={lightbox} lang={lang} onClose={() => setLightbox(null)} />
+      )}
 
       {photos.length > 1 && (
         <>
