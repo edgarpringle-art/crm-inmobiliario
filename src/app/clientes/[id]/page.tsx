@@ -14,7 +14,7 @@ import {
   CLIENT_TYPES, CLIENT_SOURCES, CLIENT_STATUSES, PROPERTY_TYPES, SEARCH_TYPES, CURRENCIES,
   getLabel, getStatusColor, formatCurrency, formatDate,
 } from "@/lib/constants";
-import { HiPlus, HiTrash, HiClipboardCopy, HiExternalLink } from "react-icons/hi";
+import { HiPlus, HiTrash, HiPencil, HiClipboardCopy, HiExternalLink } from "react-icons/hi";
 
 interface Propuesta {
   id: string; title: string; description: string | null; zona: string | null;
@@ -92,6 +92,7 @@ export default function ClienteDetailPage({ params }: { params: Promise<{ id: st
   const [showPropForm, setShowPropForm] = useState(false);
   const [savingProp, setSavingProp] = useState(false);
   const [propForm, setPropForm] = useState(emptyPropForm);
+  const [editingPropId, setEditingPropId] = useState<string | null>(null);
   const [mls, setMls] = useState<{ criteria: boolean; total: number; items: MlsMatch[] } | null>(null);
   const [addingMls, setAddingMls] = useState("");
   const [loadingAgent, setLoadingAgent] = useState("");
@@ -127,21 +128,50 @@ export default function ClienteDetailPage({ params }: { params: Promise<{ id: st
     } finally { setSavingPublic(false); }
   }
 
+  function closePropForm() {
+    setShowPropForm(false);
+    setEditingPropId(null);
+    setPropForm(emptyPropForm);
+  }
+
+  function editPropuesta(p: Propuesta) {
+    let photos: string[] = [];
+    try { photos = p.photos ? JSON.parse(p.photos) : []; } catch { /* ignore */ }
+    setPropForm({
+      title: p.title || "", zona: p.zona || "", price: p.price != null ? String(p.price) : "",
+      currency: p.currency || "USD", description: p.description || "", link: p.link || "", photos,
+    });
+    setEditingPropId(p.id);
+    setShowPropForm(true);
+  }
+
   async function addPropuesta() {
     if (!propForm.title.trim()) { toast.error("Ponle un título a la opción"); return; }
     setSavingProp(true);
     try {
-      const res = await fetch("/api/propuestas", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...propForm, clientId: id }),
-      });
-      if (res.ok) {
-        const p = await res.json();
-        setPropuestas((prev) => [p, ...prev]);
-        setPropForm(emptyPropForm);
-        setShowPropForm(false);
-        toast.success("Opción agregada");
-      } else { toast.error("Error al guardar"); }
+      if (editingPropId) {
+        const res = await fetch(`/api/propuestas/${editingPropId}`, {
+          method: "PUT", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(propForm),
+        });
+        if (res.ok) {
+          const p = await res.json();
+          setPropuestas((prev) => prev.map((x) => (x.id === editingPropId ? p : x)));
+          closePropForm();
+          toast.success("Opción actualizada");
+        } else { toast.error("Error al guardar"); }
+      } else {
+        const res = await fetch("/api/propuestas", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...propForm, clientId: id }),
+        });
+        if (res.ok) {
+          const p = await res.json();
+          setPropuestas((prev) => [p, ...prev]);
+          closePropForm();
+          toast.success("Opción agregada");
+        } else { toast.error("Error al guardar"); }
+      }
     } finally { setSavingProp(false); }
   }
 
@@ -428,7 +458,7 @@ export default function ClienteDetailPage({ params }: { params: Promise<{ id: st
               <p className="text-xs text-gray-400 mt-0.5">Súbele propiedades con foto y descripción. El cliente marca cuáles quiere ver desde su link.</p>
             </div>
             <button
-              onClick={() => { setShowPropForm((v) => !v); if (showPropForm) setPropForm(emptyPropForm); }}
+              onClick={() => { if (showPropForm) closePropForm(); else setShowPropForm(true); }}
               className="flex items-center gap-2 bg-blue-600 text-white hover:bg-blue-700 px-4 py-2 rounded-xl text-sm font-medium transition-colors"
             >
               <HiPlus className="w-4 h-4" /> {showPropForm ? "Cerrar" : "Agregar opción"}
@@ -490,7 +520,7 @@ export default function ClienteDetailPage({ params }: { params: Promise<{ id: st
                 </div>
               </div>
               <button onClick={addPropuesta} disabled={savingProp} className="bg-blue-600 text-white hover:bg-blue-700 px-5 py-2 rounded-xl text-sm font-medium disabled:opacity-50">
-                {savingProp ? "Guardando..." : "Guardar opción"}
+                {savingProp ? "Guardando..." : editingPropId ? "Actualizar opción" : "Guardar opción"}
               </button>
             </div>
           )}
@@ -519,6 +549,9 @@ export default function ClienteDetailPage({ params }: { params: Promise<{ id: st
                       </p>
                     </div>
                     <span className={`text-[11px] font-semibold px-2 py-1 rounded-lg flex-shrink-0 ${st.color}`}>{st.label}</span>
+                    <button onClick={() => editPropuesta(p)} className="text-gray-300 hover:text-blue-600 transition-colors flex-shrink-0">
+                      <HiPencil className="w-4 h-4" />
+                    </button>
                     <button onClick={() => deletePropuesta(p.id)} className="text-gray-300 hover:text-red-500 transition-colors flex-shrink-0">
                       <HiTrash className="w-4 h-4" />
                     </button>
