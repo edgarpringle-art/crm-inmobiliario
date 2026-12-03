@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { query, insert } from "@/lib/db";
+import { query, insert, ensureColumn } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 
 // List proposals for a client (agent view)
@@ -28,6 +28,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "clientId y title son obligatorios" }, { status: 400 });
     }
     const me = await getCurrentUser();
+    await ensureColumn("Propuesta", "mapsLink");
     const data = {
       clientId: body.clientId,
       title: body.title,
@@ -36,6 +37,7 @@ export async function POST(request: NextRequest) {
       price: body.price != null && body.price !== "" ? Number(body.price) : null,
       currency: body.currency || "USD",
       link: body.link || null,
+      mapsLink: body.mapsLink || null,
       photos: Array.isArray(body.photos) ? JSON.stringify(body.photos) : (body.photos || null),
       status: "PENDIENTE",
       createdBy: me?.displayName || null,

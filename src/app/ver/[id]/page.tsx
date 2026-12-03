@@ -10,6 +10,7 @@ interface Propuesta {
   price: number | null;
   currency: string | null;
   link: string | null;
+  mapsLink: string | null;
   photos: string | null;
   status: string;
 }
@@ -29,6 +30,7 @@ const T = {
     liked: "Te interesan", discarded: "Descartadas", noPhotos: "Sin fotos", photo: "Foto",
     details: "Ver más detalles →", yes: "Me interesa", noThanks: "No, gracias", no: "No me interesa",
     tapZoom: "Toca una foto para verla completa", close: "Cerrar",
+    location: "Ver ubicación y recorrido virtual",
   },
   en: {
     invalid: "This link is invalid or has expired.", hello: "Hi",
@@ -37,6 +39,7 @@ const T = {
     liked: "You're interested", discarded: "Dismissed", noPhotos: "No photos", photo: "Photo",
     details: "See more details →", yes: "I'm interested", noThanks: "No, thanks", no: "Not interested",
     tapZoom: "Tap a photo to see it full size", close: "Close",
+    location: "View location & virtual tour",
   },
 };
 
@@ -349,6 +352,17 @@ function Card({ p, lang, onRespond }: { p: Propuesta; lang: Lang; onRespond: (id
         {link && (
           <a href={link} target="_blank" rel="noopener noreferrer" className="inline-block text-sm text-blue-600 underline mt-3">
             {t.details}
+          </a>
+        )}
+
+        {p.mapsLink && (
+          <a
+            href={p.mapsLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center gap-2 w-full mt-3 py-2.5 rounded-xl text-sm font-semibold bg-stone-900 text-white hover:bg-stone-800 transition-colors"
+          >
+            📍 {t.location}
           </a>
         )}
 

@@ -19,6 +19,7 @@ import { HiPlus, HiTrash, HiPencil, HiClipboardCopy, HiExternalLink } from "reac
 interface Propuesta {
   id: string; title: string; description: string | null; zona: string | null;
   price: number | null; currency: string | null; link: string | null;
+  mapsLink: string | null;
   photos: string | null; status: string; respondedAt: string | null;
 }
 
@@ -48,7 +49,7 @@ function mlsSpecs(m: MlsMatch) {
     .filter(Boolean).join(" · ");
 }
 
-const emptyPropForm = { title: "", zona: "", price: "", currency: "USD", description: "", link: "", photos: [] as string[] };
+const emptyPropForm = { title: "", zona: "", price: "", currency: "USD", description: "", link: "", mapsLink: "", photos: [] as string[] };
 
 interface Activity {
   id: string; type: string; description: string; clientId: string | null;
@@ -139,7 +140,7 @@ export default function ClienteDetailPage({ params }: { params: Promise<{ id: st
     try { photos = p.photos ? JSON.parse(p.photos) : []; } catch { /* ignore */ }
     setPropForm({
       title: p.title || "", zona: p.zona || "", price: p.price != null ? String(p.price) : "",
-      currency: p.currency || "USD", description: p.description || "", link: p.link || "", photos,
+      currency: p.currency || "USD", description: p.description || "", link: p.link || "", mapsLink: p.mapsLink || "", photos,
     });
     setEditingPropId(p.id);
     setShowPropForm(true);
@@ -513,6 +514,11 @@ export default function ClienteDetailPage({ params }: { params: Promise<{ id: st
                 <div className="sm:col-span-2">
                   <label className="text-xs font-semibold text-gray-500 mb-1 block">Link (opcional)</label>
                   <input className="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl" value={propForm.link} onChange={(e) => setPropForm((p) => ({ ...p, link: e.target.value }))} placeholder="https://..." />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-xs font-semibold text-gray-500 mb-1 block">📍 Ubicación / Recorrido virtual (Google Maps)</label>
+                  <input className="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl" value={propForm.mapsLink} onChange={(e) => setPropForm((p) => ({ ...p, mapsLink: e.target.value }))} placeholder="https://maps.google.com/..." />
+                  <p className="text-[11px] text-gray-400 mt-1">Pega el link de Google Maps. El cliente verá un botón para abrir la ubicación y hacer el recorrido virtual (Street View).</p>
                 </div>
                 <div className="sm:col-span-2">
                   <label className="text-xs font-semibold text-gray-500 mb-1 block">Fotos</label>

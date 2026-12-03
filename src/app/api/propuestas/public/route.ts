@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { query, queryOne } from "@/lib/db";
+import { query, queryOne, ensureColumn } from "@/lib/db";
 
 // Public list of proposals for a client (no auth). Returns only safe fields.
 export async function GET(request: NextRequest) {
@@ -14,8 +14,9 @@ export async function GET(request: NextRequest) {
     ).catch(() => null);
     if (!client) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
 
+    await ensureColumn("Propuesta", "mapsLink");
     const rows = await query(
-      `SELECT id, title, description, zona, price, currency, link, photos, status
+      `SELECT id, title, description, zona, price, currency, link, mapsLink, photos, status
        FROM Propuesta WHERE clientId = ? ORDER BY createdAt DESC`,
       [clientId]
     ).catch(() => []);

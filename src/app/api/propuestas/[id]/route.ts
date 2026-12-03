@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { query, update, remove } from "@/lib/db";
+import { query, update, remove, ensureColumn } from "@/lib/db";
 
 // Edit a proposal (agent)
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -8,6 +8,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     const body = await request.json();
     if (Array.isArray(body.photos)) body.photos = JSON.stringify(body.photos);
     if (body.price != null && body.price !== "") body.price = Number(body.price);
+    await ensureColumn("Propuesta", "mapsLink");
     await update("Propuesta", id, body);
     const rows = await query("SELECT * FROM Propuesta WHERE id = ?", [id]);
     return NextResponse.json(rows[0]);
