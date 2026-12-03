@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import PageHeader from "@/components/PageHeader";
+import SearchableSelect from "@/components/SearchableSelect";
 import { AGENTS } from "@/lib/constants";
 import { HiCalendar, HiChat, HiPlus, HiTrash, HiX } from "react-icons/hi";
 
@@ -140,19 +141,25 @@ export default function VisitasPage() {
       {showForm && (
         <form onSubmit={save} className="bg-white rounded-2xl border border-gray-100 p-5 mb-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <label className="text-xs text-gray-500 sm:col-span-2">Cliente
-            <select className={input} value={form.clientId} onChange={(e) => setForm({ ...form, clientId: e.target.value })}>
-              <option value="">— Elegir cliente —</option>
-              {clients.map((c) => <option key={c.id} value={c.id}>{c.label}{c.phone ? ` · ${c.phone}` : ""}</option>)}
-            </select>
+            <SearchableSelect
+              className={input}
+              value={form.clientId}
+              onChange={(v) => setForm({ ...form, clientId: v })}
+              placeholder="— Buscar cliente —"
+              options={clients.map((c) => ({ value: c.id, label: `${c.label}${c.phone ? ` · ${c.phone}` : ""}` }))}
+            />
           </label>
           <label className="text-xs text-gray-500 sm:col-span-2">Propiedad del inventario
-            <select className={input} value={form.propertyId} onChange={(e) => {
-              const p = props.find((x) => x.id === e.target.value);
-              setForm({ ...form, propertyId: e.target.value, propertyLabel: p?.label || form.propertyLabel, address: p?.address || form.address });
-            }}>
-              <option value="">— Otra / MLS (escribir abajo) —</option>
-              {props.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-            </select>
+            <SearchableSelect
+              className={input}
+              value={form.propertyId}
+              onChange={(v) => {
+                const p = props.find((x) => x.id === v);
+                setForm({ ...form, propertyId: v, propertyLabel: p?.label || form.propertyLabel, address: p?.address || form.address });
+              }}
+              placeholder="— Otra / MLS (escribir abajo) —"
+              options={props.map((p) => ({ value: p.id, label: p.label }))}
+            />
           </label>
           <label className="text-xs text-gray-500 sm:col-span-2">Propiedad (nombre)
             <input className={input} value={form.propertyLabel} onChange={(e) => setForm({ ...form, propertyLabel: e.target.value })} placeholder="Ej: PH Atrium apto 12B" />

@@ -6,6 +6,7 @@ import Link from "next/link";
 import toast from "react-hot-toast";
 import PageHeader from "@/components/PageHeader";
 import FormField from "@/components/FormField";
+import SearchableSelect from "@/components/SearchableSelect";
 import ZoneSelector from "@/components/ZoneSelector";
 import { PROPERTY_TYPES, CURRENCIES, AGENTS } from "@/lib/constants";
 
@@ -161,14 +162,15 @@ export default function EditarBusquedaPage() {
           <div className="grid grid-cols-1 gap-4">
             <FormField label="Seleccionar Cliente" required>
               <div className="flex gap-2">
-                <select className={inputClass} value={form.clientId} onChange={(e) => handleClientSelect(e.target.value)}>
-                  <option value="">— Selecciona un cliente —</option>
-                  {clients.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.firstName} {c.lastName}{c.phone ? ` · ${c.phone}` : ""}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex-1">
+                  <SearchableSelect
+                    className={inputClass}
+                    value={form.clientId}
+                    onChange={handleClientSelect}
+                    placeholder="— Buscar cliente —"
+                    options={clients.map((c) => ({ value: c.id, label: `${c.firstName} ${c.lastName}${c.phone ? ` · ${c.phone}` : ""}`.trim() }))}
+                  />
+                </div>
                 <Link href="/clientes/nuevo" className="whitespace-nowrap px-3 py-2 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-lg text-sm font-medium transition-colors" target="_blank">
                   + Crear
                 </Link>

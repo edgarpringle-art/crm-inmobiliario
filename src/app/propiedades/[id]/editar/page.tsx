@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import PageHeader from "@/components/PageHeader";
 import FormField from "@/components/FormField";
+import SearchableSelect from "@/components/SearchableSelect";
 import { PROPERTY_TYPES, OPERATION_TYPES, PROPERTY_STATUSES, CURRENCIES } from "@/lib/constants";
 import { getProvinces, getDistricts, getSectors } from "@/lib/locations";
 import { HiPlus, HiTrash } from "react-icons/hi";
@@ -286,10 +287,13 @@ export default function EditarPropiedadPage({ params }: { params: Promise<{ id: 
           <h2 className="text-lg font-semibold text-gray-900 mb-4">Propietario</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField label="Propietario (Cliente)">
-              <select className={inputClass} value={form.ownerId} onChange={(e) => update("ownerId", e.target.value)}>
-                <option value="">Sin vincular</option>
-                {clients.map((c) => <option key={c.id} value={c.id}>{c.firstName} {c.lastName}</option>)}
-              </select>
+              <SearchableSelect
+                className={inputClass}
+                value={form.ownerId}
+                onChange={(v) => update("ownerId", v)}
+                placeholder="Sin vincular"
+                options={clients.map((c) => ({ value: c.id, label: `${c.firstName} ${c.lastName}`.trim() }))}
+              />
             </FormField>
             <div />
             <FormField label="Nombre Propietario"><input className={inputClass} value={form.ownerName} onChange={(e) => update("ownerName", e.target.value)} /></FormField>

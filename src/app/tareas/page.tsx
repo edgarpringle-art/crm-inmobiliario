@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useMemo } from "react";
 import PageHeader from "@/components/PageHeader";
+import SearchableSelect from "@/components/SearchableSelect";
 import { formatDate } from "@/lib/constants";
 import {
   HiCheckCircle, HiClock, HiExclamation, HiPlus, HiTrash, HiX, HiCalendar, HiPencil,
@@ -443,10 +444,13 @@ export default function TareasPage() {
             </div>
             <div>
               <label className="text-xs font-semibold text-gray-500 mb-1 block">Cliente vinculado</label>
-              <select className={inputClass} value={form.clientId} onChange={(e) => setForm((p) => ({ ...p, clientId: e.target.value }))}>
-                <option value="">Sin vincular</option>
-                {clients.map((c) => <option key={c.id} value={c.id}>{c.firstName} {c.lastName}</option>)}
-              </select>
+              <SearchableSelect
+                className={inputClass}
+                value={form.clientId}
+                onChange={(v) => setForm((p) => ({ ...p, clientId: v }))}
+                placeholder="Sin vincular"
+                options={clients.map((c) => ({ value: c.id, label: `${c.firstName} ${c.lastName}`.trim() }))}
+              />
             </div>
             <div className="sm:col-span-2">
               <label className="text-xs font-semibold text-gray-500 mb-1 block">Notas</label>
