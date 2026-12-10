@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
+import toast from "react-hot-toast";
 import PageHeader from "@/components/PageHeader";
 import SearchableSelect from "@/components/SearchableSelect";
 import { formatDate } from "@/lib/constants";
@@ -195,6 +196,7 @@ export default function TareasPage() {
   const [agentFilter, setAgentFilter] = useState<string[]>([]);
   const [priorityFilter, setPriorityFilter] = useState<string[]>([]);
   const [showCompleted, setShowCompleted] = useState(false);
+  const [focusId, setFocusId] = useState<string | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -205,8 +207,24 @@ export default function TareasPage() {
       setTasks(Array.isArray(t) ? t : []);
       setClients(Array.isArray(c) ? c : []);
       setAgents(Array.isArray(a) ? a : []);
+      // Link from a calendar invitation: /tareas?id=<taskId>
+      const id = new URLSearchParams(window.location.search).get("id");
+      const target = id && Array.isArray(t) ? t.find((x: Task) => x.id === id) : null;
+      if (target) { if (target.completed) setShowCompleted(true); setFocusId(id); }
     }).finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (!focusId || loading) return;
+    const el = document.getElementById(`task-${focusId}`);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const timer = setTimeout(() => setFocusId(null), 6000);
+    return () => clearTimeout(timer);
+  }, [focusId, loading]);
+
+  function notifyInvited(n: unknown) {
+    if (Number(n) > 0) toast.success(`Invitación de calendario enviada (${n})`);
+  }
 
   function resetForm() {
     setForm({ ...EMPTY_FORM });
@@ -263,6 +281,7 @@ export default function TareasPage() {
         });
         if (res.ok) {
           const updated = await res.json();
+          notifyInvited(updated.invited);
           const clientObj = clients.find((c) => c.id === form.clientId);
           setTasks((prev) => prev.map((t) => t.id === editingId
             ? { ...t, ...updated, client: clientObj ? { firstName: clientObj.firstName, lastName: clientObj.lastName } : null }
@@ -276,6 +295,7 @@ export default function TareasPage() {
         });
         if (res.ok) {
           const newTask = await res.json();
+          notifyInvited(newTask.invited);
           const clientObj = clients.find((c) => c.id === form.clientId);
           setTasks((prev) => [
             { ...newTask, client: clientObj ? { firstName: clientObj.firstName, lastName: clientObj.lastName } : null, deal: null },
@@ -594,7 +614,7 @@ export default function TareasPage() {
                 <div className="space-y-2">
                   {items.map((task) => (
                     <TaskCard
-                      key={task.id} task={task} bucket={bk} agents={agents}
+                      key={task.id} task={task} bucket={bk} agents={agents} highlight={focusId === task.id}
                       onToggle={() => toggleComplete(task)}
                       onSnooze={(days) => snooze(task, days)}
                       onEdit={() => openEditForm(task)}
@@ -626,7 +646,7 @@ export default function TareasPage() {
                 <div className="space-y-2">
                   {completed.map((task) => (
                     <TaskCard
-                      key={task.id} task={task} bucket="sinfecha" agents={agents}
+                      key={task.id} task={task} bucket="sinfecha" agents={agents} highlight={focusId === task.id}
                       onToggle={() => toggleComplete(task)}
                       onSnooze={(days) => snooze(task, days)}
                       onEdit={() => openEditForm(task)}
@@ -665,9 +685,10 @@ function StatCard({
 
 // ── Task Card ──
 function TaskCard({
-  task, bucket, agents, onToggle, onSnooze, onEdit, onDelete,
+  task, bucket, agents, highlight, onToggle, onSnooze, onEdit, onDelete,
 }: {
   task: Task;
+  highlight?: boolean;
   bucket: Bucket;
   agents: AgentRow[];
   onToggle: () => void;
@@ -690,7 +711,7 @@ function TaskCard({
   }
 
   return (
-    <div className={`group flex items-stretch bg-white rounded-xl border border-gray-100 hover:border-blue-200 hover:shadow-md transition-all overflow-hidden ${task.completed ? "opacity-60" : ""}`}>
+    <div id={`task-${task.id}`} className={`group flex items-stretch bg-white rounded-xl border border-gray-100 hover:border-blue-200 hover:shadow-md transition-all overflow-hidden ${task.completed ? "opacity-60" : ""} ${highlight ? "ring-2 ring-blue-500 shadow-lg" : ""}`}>
       {/* Priority stripe */}
       <div className={`w-1 ${priorityInfo?.stripe || "bg-gray-200"} flex-shrink-0`} />
 

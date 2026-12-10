@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query, insert } from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
+import { crmOrigin } from "@/lib/calendarInvite";
+import { syncInvites } from "@/lib/taskInvites";
 
 export async function GET(request: NextRequest) {
   try {
@@ -43,8 +46,10 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     if (!body.title) return NextResponse.json({ error: "title es obligatorio" }, { status: 400 });
     const id = await insert("Task", { ...body, completed: 0 });
-    const rows = await query("SELECT * FROM Task WHERE id = ?", [id]);
-    return NextResponse.json(rows[0], { status: 201 });
+    const rows = await query<Record<string, unknown>>("SELECT * FROM Task WHERE id = ?", [id]);
+    const me = await getCurrentUser();
+    const invited = await syncInvites("task", null, rows[0], me?.username, crmOrigin(request.url));
+    return NextResponse.json({ ...rows[0], invited }, { status: 201 });
   } catch (error) {
     console.error("Error creating task:", error);
     return NextResponse.json({ error: "Error al crear la tarea" }, { status: 500 });

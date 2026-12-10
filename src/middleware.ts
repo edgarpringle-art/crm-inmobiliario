@@ -123,7 +123,8 @@ export async function middleware(request: NextRequest) {
     // Redirect to login, preserving intended URL
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    url.searchParams.set("from", pathname);
+    url.search = "";
+    url.searchParams.set("from", pathname + request.nextUrl.search);
     return NextResponse.redirect(url);
   }
 

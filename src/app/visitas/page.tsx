@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import PageHeader from "@/components/PageHeader";
@@ -72,10 +72,27 @@ export default function VisitasPage() {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
+  // Link from a calendar invitation: /visitas?id=<visitId> (highlighted for a few seconds)
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const focusHandled = useRef(false);
+  useEffect(() => {
+    if (!focusId) return;
+    document.getElementById(`visita-${focusId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const timer = setTimeout(() => setFocusId(null), 6000);
+    return () => clearTimeout(timer);
+  }, [focusId]);
 
   const load = () => {
     const q = past ? `?to=${ymd(-1)}` : `?from=${ymd()}`;
-    fetch(`/api/visitas${q}`).then((r) => r.json()).then((d) => setVisits(Array.isArray(d) ? (past ? d.reverse() : d) : [])).catch(() => setVisits([]));
+    fetch(`/api/visitas${q}`).then((r) => r.json()).then((d) => {
+      const list: Visit[] = Array.isArray(d) ? (past ? d.reverse() : d) : [];
+      setVisits(list);
+      const id = focusHandled.current ? null : new URLSearchParams(window.location.search).get("id");
+      if (!id) return;
+      if (list.some((v) => v.id === id)) { focusHandled.current = true; setFocusId(id); }
+      else if (!past) setPast(true); // not upcoming → look in past visits
+      else focusHandled.current = true;
+    }).catch(() => setVisits([]));
   };
   useEffect(load, [past]);
 
@@ -104,13 +121,16 @@ export default function VisitasPage() {
     const res = await fetch("/api/visitas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
     setSaving(false);
     if (!res.ok) return toast.error((await res.json().catch(() => ({}))).error || "No se pudo guardar");
-    toast.success("Visita agendada");
+    const out = await res.json().catch(() => ({}));
+    toast.success(out.invited > 0 ? "Visita agendada · invitación enviada al agente" : "Visita agendada");
     setForm(emptyForm); setShowForm(false); load();
   }
 
   async function patch(id: string, data: Partial<Visit>) {
     const res = await fetch(`/api/visitas/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
     if (!res.ok) return toast.error("No se pudo actualizar");
+    const out = await res.json().catch(() => ({}));
+    if (out.invited > 0) toast.success("Invitación de calendario actualizada");
     load();
   }
 
@@ -203,7 +223,7 @@ export default function VisitasPage() {
                   const st = STATUSES.find((s) => s.value === v.status) || STATUSES[0];
                   const open = v.status === "PROGRAMADA" || v.status === "CONFIRMADA";
                   return (
-                    <div key={v.id} className="bg-white rounded-2xl border border-gray-100 p-4 flex flex-col md:flex-row md:items-center gap-3">
+                    <div key={v.id} id={`visita-${v.id}`} className={`bg-white rounded-2xl border border-gray-100 p-4 flex flex-col md:flex-row md:items-center gap-3 ${focusId === v.id ? "ring-2 ring-blue-500 shadow-lg" : ""}`}>
                       <div className="w-20 shrink-0 text-lg font-bold text-gray-900">{time12(v.time) || "—"}</div>
                       <div className="flex-1 min-w-0">
                         <p className="font-medium text-gray-900 truncate">

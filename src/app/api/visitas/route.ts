@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { insert, query } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { ensureVisitaTable } from "@/lib/visitas";
+import { crmOrigin } from "@/lib/calendarInvite";
+import { syncInvites } from "@/lib/taskInvites";
 
 // Showings agenda. GET ?from=YYYY-MM-DD&to=YYYY-MM-DD (agents only see their own).
 export async function GET(request: NextRequest) {
@@ -43,5 +45,7 @@ export async function POST(request: NextRequest) {
       description: `📅 Visita programada: ${b.propertyLabel || "propiedad"} — ${b.date}${b.time ? ` ${b.time}` : ""}`,
     }).catch(() => {});
   }
-  return NextResponse.json({ id });
+  const row = (await query<Record<string, unknown>>("SELECT * FROM Visita WHERE id = ?", [id]))[0] || null;
+  const invited = await syncInvites("visita", null, row, me.username, crmOrigin(request.url));
+  return NextResponse.json({ id, invited });
 }
