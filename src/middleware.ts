@@ -22,6 +22,15 @@ export async function middleware(request: NextRequest) {
   const host = (request.headers.get("host") || "").toLowerCase();
   const isPortalDomain = host === "panamainmo.com" || host === "www.panamainmo.com";
 
+  // One canonical host for Google: www.panamainmo.com → panamainmo.com (permanent, keeps path and query).
+  if (host === "www.panamainmo.com") {
+    const url = request.nextUrl.clone();
+    url.protocol = "https:";
+    url.host = "panamainmo.com";
+    url.port = "";
+    return NextResponse.redirect(url, 308);
+  }
+
   // English version of the public site: /en/... serves the same page with x-pi-lang=en.
   const rawPath = request.nextUrl.pathname;
   const isEn = rawPath === "/en" || rawPath.startsWith("/en/");
