@@ -7,7 +7,7 @@ import PageHeader from "@/components/PageHeader";
 import SearchBar from "@/components/SearchBar";
 import EmptyState from "@/components/EmptyState";
 import { CLIENT_TYPES, CLIENT_STATUSES, getLabel, formatDate } from "@/lib/constants";
-import { HiUsers, HiPhone, HiMail, HiFilter, HiX, HiDotsVertical, HiRefresh, HiSearch, HiHome, HiInformationCircle, HiClock, HiChevronDown, HiChevronRight, HiChevronLeft, HiViewList, HiViewBoards } from "react-icons/hi";
+import { HiUsers, HiPhone, HiMail, HiFilter, HiX, HiDotsVertical, HiSearch, HiHome, HiInformationCircle, HiClock, HiChevronDown, HiChevronRight, HiChevronLeft, HiViewList, HiViewBoards } from "react-icons/hi";
 
 const PAGE_SIZE = 25;       // rows per page in list view
 const COLUMN_PAGE = 15;     // cards shown per kanban column before "Ver más"
@@ -249,39 +249,10 @@ export default function ClientesPage() {
     setDragOverColumn(null);
   }
 
-  const [syncing, setSyncing] = useState(false);
-  async function syncWithBot() {
-    if (syncing) return;
-    setSyncing(true);
-    const t = toast.loading("Sincronizando búsquedas con el bot...");
-    try {
-      const res = await fetch("/api/clients/sync-all", { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Error");
-      toast.success(
-        `Sincronizado: ${data.processed} clientes · ${data.activeBusquedas} búsquedas activas, ${data.inactiveBusquedas} inactivas`,
-        { id: t, duration: 6000 }
-      );
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Error al sincronizar", { id: t });
-    } finally {
-      setSyncing(false);
-    }
-  }
-
   return (
     <div>
       <PageHeader title="Clientes" subtitle={`${filteredClients.length} ${view === "PROPIETARIOS" ? "propietarios" : "buscadores"}`}>
         <div className="flex gap-2">
-          <button
-            onClick={syncWithBot}
-            disabled={syncing}
-            title="Genera/actualiza una búsqueda para cada cliente, basándose en los criterios y la etapa del embudo. El bot recoge esto en su próximo sync."
-            className="flex items-center gap-2 bg-white border border-gray-200 hover:border-gray-400 text-gray-600 hover:text-gray-900 px-4 py-2.5 rounded-xl font-medium text-sm transition-all disabled:opacity-50"
-          >
-            <HiRefresh className={`w-4 h-4 ${syncing ? "animate-spin" : ""}`} />
-            <span className="hidden sm:inline">{syncing ? "Sincronizando..." : "Sincronizar con bot"}</span>
-          </button>
           <Link
             href="/clientes/nuevo"
             className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 px-5 py-2.5 rounded-xl font-medium transition-all shadow-sm shadow-blue-200"
@@ -383,8 +354,8 @@ export default function ClientesPage() {
         <div className="flex items-start gap-2.5 bg-purple-50 border border-purple-200 text-purple-800 rounded-xl px-4 py-3 mb-4 text-sm">
           <HiInformationCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
           <p>
-            Los propietarios no buscan, <strong>ofrecen</strong>. Su match con los grupos va por sus{" "}
-            <Link href="/propiedades" className="underline font-semibold">propiedades</Link>, no por esta etapa.
+            Los propietarios no buscan, <strong>ofrecen</strong>. Sus inmuebles se cruzan con los buscadores desde{" "}
+            <Link href="/propiedades" className="underline font-semibold">Propiedades</Link>, no por esta etapa.
             El embudo aquí es solo para tu organización.
           </p>
         </div>
@@ -681,11 +652,11 @@ export default function ClientesPage() {
 // ── Help panel (per-view funnel guide) ──────────────────────────────────────
 const HELP_ROWS: Record<"BUSCADORES" | "PROPIETARIOS", { dot: string; col: string; who: string; tag: string }[]> = {
   BUSCADORES: [
-    { dot: "bg-blue-500",    col: "Cliente Nuevo", who: "Recién te escribió, todavía sin calificar", tag: "🟢 Match ON" },
-    { dot: "bg-emerald-500", col: "Activo",        who: "Calificado, buscando en serio, le muestras propiedades", tag: "🟢 Match ON" },
-    { dot: "bg-amber-500",   col: "En Proceso",    who: "Ya hay oferta / negociación / contrato en trámite", tag: "🟢 Match ON" },
-    { dot: "bg-purple-500",  col: "Cerrado",       who: "Alquiló o compró contigo", tag: "🔴 Match OFF" },
-    { dot: "bg-red-500",     col: "Perdido",       who: "Se cayó, alquiló por otro lado, o no calificó", tag: "🔴 Match OFF" },
+    { dot: "bg-blue-500",    col: "Cliente Nuevo", who: "Recién te escribió, todavía sin calificar", tag: "🟢 Buscando" },
+    { dot: "bg-emerald-500", col: "Activo",        who: "Calificado, buscando en serio, le muestras propiedades", tag: "🟢 Buscando" },
+    { dot: "bg-amber-500",   col: "En Proceso",    who: "Ya hay oferta / negociación / contrato en trámite", tag: "🟢 Buscando" },
+    { dot: "bg-purple-500",  col: "Cerrado",       who: "Alquiló o compró contigo", tag: "🔴 Ya no busca" },
+    { dot: "bg-red-500",     col: "Perdido",       who: "Se cayó, alquiló por otro lado, o no calificó", tag: "🔴 Ya no busca" },
   ],
   PROPIETARIOS: [
     { dot: "bg-blue-500",    col: "Cliente Nuevo", who: "Te contactó pero aún no cargas/firmas su propiedad", tag: "Sin cargar" },
@@ -705,8 +676,8 @@ function HelpPanel({ view }: { view: "BUSCADORES" | "PROPIETARIOS" }) {
       </h3>
       <p className="text-xs text-gray-500 mb-4">
         {isBuscadores
-          ? "El embudo controla el match con los grupos de WhatsApp. Mientras siga buscando → una de las 3 columnas verdes; cuando deja de buscar → Cerrado o Perdido."
-          : "Aquí el embudo es solo organización (no prende ni apaga matches). Lo que hace el match es cargar su propiedad en Propiedades. Alinea la columna al estado de su propiedad."}
+          ? "Mientras el cliente siga buscando → una de las 3 columnas activas, y aparecerá como interesado en tus propiedades; cuando deja de buscar → Cerrado o Perdido."
+          : "Aquí el embudo es solo organización. Carga su propiedad en Propiedades y alinea la columna al estado de su propiedad."}
       </p>
       <div className="space-y-1.5">
         {HELP_ROWS[view].map((r) => (

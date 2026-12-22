@@ -43,7 +43,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     await update("Client", id, body);
     const client = await queryOne<Record<string, unknown>>("SELECT * FROM Client WHERE id = ?", [id]);
 
-    // Mirror search criteria into Busqueda table so the EP Realty bot picks it up
+    // Mirror search criteria into Busqueda table (used by property and MLS suggestions)
     if (client) {
       await syncBusquedaFromClient(client as unknown as Parameters<typeof syncBusquedaFromClient>[0]);
     }
@@ -62,9 +62,7 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
     const existing = await queryOne("SELECT id FROM Client WHERE id = ?", [id]);
     if (!existing) return NextResponse.json({ error: "Cliente no encontrado" }, { status: 404 });
 
-    // Deactivate the mirrored Busqueda so the EP Realty bot stops matching this
-    // client (and removes it from mis_listados / orphan matches on next sync).
-    // We mark it INACTIVO rather than delete it so the bot still sees the flag.
+    // Deactivate the mirrored Busqueda so this client stops showing up as interested in properties.
     try {
       await query("UPDATE Busqueda SET status = 'INACTIVO' WHERE clientId = ?", [id]);
     } catch { /* table/column may be missing in some environments — ignore */ }

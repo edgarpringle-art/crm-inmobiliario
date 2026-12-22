@@ -1,14 +1,7 @@
 /**
- * Auto-sync between Client (form) and Busqueda (bot-readable) tables.
- *
- * The CRM form now lets you enter search criteria directly on the Client record
- * for clientType in COMPRADOR / ARRENDATARIO / INVERSOR. The EP Realty bot,
- * however, reads /api/busquedas which queries the Busqueda table.
- *
- * This helper keeps a one-to-one Busqueda record in sync with each client that
- * has search criteria, so:
- *  - The bot still picks up the search and matches it against WhatsApp groups
- *  - The user doesn't need to fill the dedicated /busquedas form anymore
+ * Keeps a one-to-one Busqueda record in sync with each client that has search
+ * criteria. Read by /api/match-busquedas (clients interested in a property) and
+ * /api/mls/match (MLS listings that fit a client).
  */
 
 import { query, queryOne, insert, update } from "@/lib/db";
@@ -49,7 +42,7 @@ interface ClientLike {
   searchNotes?: string | null;
 }
 
-// Funnel stages where we keep matching with WhatsApp groups
+// Funnel stages where the client is still searching
 const ACTIVE_STATUSES = ["PROSPECTO", "ACTIVO", "EN_PROCESO"];
 
 function modalidadFromClient(client: ClientLike): string {
@@ -105,9 +98,6 @@ export async function syncBusquedaFromClient(client: ClientLike): Promise<void> 
   // Deactivate the búsqueda when:
   //  - Client type isn't search-type (Vendedor/Propietario), OR
   //  - Client is in a non-active funnel stage (Perdido/Cerrado)
-  // This makes the bot stop matching them with WhatsApp groups
-  // (and on next sync the bot will remove their entries from mis_listados
-  // and clean up orphan matches).
   if (!isSearchType || !isActiveStage) {
     try {
       await query("UPDATE Busqueda SET status = 'INACTIVO' WHERE clientId = ?", [client.id]);

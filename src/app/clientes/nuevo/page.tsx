@@ -191,7 +191,7 @@ export default function NuevoClientePage() {
             <div className="flex items-center justify-between mb-5">
               <div>
                 <h2 className="text-lg font-semibold text-gray-900">Qué está buscando</h2>
-                <p className="text-xs text-gray-400 mt-0.5">Mientras más detalle pongas, mejores serán los matches con grupos de WhatsApp</p>
+                <p className="text-xs text-gray-400 mt-0.5">Mientras más detalle pongas, mejores serán las propiedades sugeridas</p>
               </div>
               <span className="text-xs text-gray-400 bg-blue-50 text-blue-600 px-2 py-1 rounded-lg font-medium">
                 Cliente busca propiedad
@@ -293,7 +293,7 @@ export default function NuevoClientePage() {
             {/* Amenidades */}
             <div className="mb-5">
               <label className="block text-sm font-medium text-gray-700 mb-2">Amenidades importantes</label>
-              <p className="text-xs text-gray-400 mb-3">Marca las que sean clave para el cliente (mejora la calidad del match)</p>
+              <p className="text-xs text-gray-400 mb-3">Marca las que sean clave para el cliente (mejora las sugerencias)</p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {AMENITIES.map((a) => {
                   const checked = form[a.field as AmenityKey] as boolean;

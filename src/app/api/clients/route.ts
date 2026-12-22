@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
     const id = await insert("Client", { ...body, createdBy: me?.displayName || null });
     const client = await query<Record<string, unknown>>("SELECT * FROM Client WHERE id = ?", [id]);
 
-    // Mirror search criteria into Busqueda table so the EP Realty bot picks it up
+    // Mirror search criteria into Busqueda table (used by property and MLS suggestions)
     await syncBusquedaFromClient(client[0] as unknown as Parameters<typeof syncBusquedaFromClient>[0]);
 
     return NextResponse.json(client[0], { status: 201 });
