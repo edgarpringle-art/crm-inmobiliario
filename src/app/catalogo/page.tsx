@@ -9,6 +9,7 @@ import { IconArrow, IconChat, IconKey, IconScale, IconShield, IconWA } from "@/c
 import { optimizePhoto } from "@/lib/publicProperty";
 import HeroSearch from "./HeroSearch";
 import ServicesSection from "./ServicesSection";
+import Reviews from "@/components/portal/Reviews";
 import { CountUp } from "@/components/portal/Motion";
 import { getLang, isPortalRequest } from "@/components/portal/portalHost";
 import { tr } from "@/components/portal/i18n";
@@ -213,6 +214,9 @@ export default async function CatalogoHome() {
           </div>
         </div>
       </section>
+
+      {/* ─── Client reviews (Google) ─── */}
+      <Reviews lang={lang} />
 
       {/* ─── Services teaser ─── */}
       <ServicesSection href={h("/servicios")} lang={lang} />

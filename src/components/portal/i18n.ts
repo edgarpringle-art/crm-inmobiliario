@@ -56,6 +56,11 @@ const es = {
     ctaText: "Cuéntanos de tu inmueble y te asesoramos sobre precio, promoción y documentación.",
     ctaWa: "Escríbenos", ctaWaMsg: "Hola PanamaInmo, quiero vender/alquilar mi propiedad.", ctaForm: "Formulario de contacto",
   },
+  reviews: {
+    eyebrow: "Opiniones", title: "La experiencia de nuestros clientes",
+    source: "Opinión en Google", sourceTranslated: "Opinión en Google (traducida)", link: "Ver en Google",
+    stars: (n: number) => `${n} de 5 estrellas`,
+  },
   servicesTeaser: {
     eyebrow: "Servicios", title: "¿Cómo te ayudamos?",
     text: "Un solo equipo para tu operación inmobiliaria y legal: desde la búsqueda hasta la administración de tu propiedad.",
@@ -343,6 +348,11 @@ const en: typeof es = {
     ctaTitle: "Want to sell or rent out your property?",
     ctaText: "Tell us about your property and we'll advise you on pricing, marketing and paperwork.",
     ctaWa: "Message us", ctaWaMsg: "Hi PanamaInmo, I'd like to sell/rent out my property.", ctaForm: "Contact form",
+  },
+  reviews: {
+    eyebrow: "Reviews", title: "What our clients experience",
+    source: "Google review", sourceTranslated: "Google review (translated)", link: "See on Google",
+    stars: (n: number) => `${n} out of 5 stars`,
   },
   servicesTeaser: {
     eyebrow: "Services", title: "How can we help?",
