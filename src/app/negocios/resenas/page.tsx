@@ -14,19 +14,40 @@ import { HiCheckCircle } from "react-icons/hi";
 type Row = Contact;
 
 // No reward is offered here on purpose: Google removes reviews given in exchange for benefits.
-const DEFAULT_MESSAGE = `¡Hola {nombre}! 👋 Te saluda Edgar Pringle.
+// No emojis: WhatsApp on the computer shows them as "�" when they arrive through a wa.me link.
+type Lang = "es" | "en";
+const LANGS: { value: Lang; label: string }[] = [{ value: "es", label: "Español" }, { value: "en", label: "Inglés" }];
+const DEFAULT_MESSAGES: Record<Lang, string> = {
+  es: `¡Hola {nombre}! Te saluda Edgar Pringle.
 
-Si te está llegando este mensaje es porque este año cerramos juntos algún negocio inmobiliario. ¡Gracias por confiar en mí! 🙌
+Si te está llegando este mensaje es porque este año cerramos juntos algún negocio inmobiliario. ¡Gracias por confiar en mí!
 
 En el 2027 venimos con novedades: ya estaremos formalizados como *PANAMAINMO REAL ESTATE AND LEGAL*.
 
-Y quiero pedirte un favor que toma 2 minutos: cuéntame en Google cómo fue tu experiencia. Me ayuda muchísimo a que más personas nos conozcan 👇
+Y quiero pedirte un favor que toma 2 minutos: cuéntame en Google cómo fue tu experiencia. Me ayuda muchísimo a que más personas nos conozcan:
 ${GOOGLE_PROFILE}
 
-También puedes seguirnos en Instagram para ver propiedades y novedades 📲
+También puedes seguirnos en Instagram para ver propiedades y novedades:
 ${BROKER.instagramUrl}
 
-¡Un abrazo y felices fiestas para ti y los tuyos! 🎄`;
+¡Un abrazo y felices fiestas para ti y los tuyos!`,
+  en: `Hi {nombre}! This is Edgar Pringle, from PanamaInmo.
+
+If you're receiving this message, it's because we closed a real estate deal together this year. Thank you for trusting me!
+
+We have exciting news for 2027: we'll be officially established as *PANAMAINMO REAL ESTATE AND LEGAL*.
+
+I'd also like to ask you a favor that takes 2 minutes: please share on Google how your experience was. It really helps more people find us:
+${GOOGLE_PROFILE}
+
+You can also follow us on Instagram for properties and news:
+${BROKER.instagramUrl}
+
+Warm wishes and happy holidays to you and your loved ones!`,
+};
+
+/** English for US and Canada numbers (+1, except Dominican Republic and Puerto Rico); Spanish for the rest. */
+const guessLang = (phone: string | null): Lang => (/^1(?!809|829|849|787|939)\d{10}$/.test(waPhone(phone) || "") ? "en" : "es");
 
 const YEAR = String(new Date().getFullYear());
 
@@ -47,7 +68,9 @@ export default function ResenasPage() {
 function Resenas() {
   const [data, setData] = useState<{ contacts: Row[]; incomplete: IncompleteDeal[] } | null>(null);
   const [failed, setFailed] = useState(false);
-  const [message, setMessage] = useState(DEFAULT_MESSAGE);
+  const [messages, setMessages] = useState(DEFAULT_MESSAGES);
+  const [editing, setEditing] = useState<Lang>("es");
+  const [langs, setLangs] = useState<Record<string, Lang>>({}); // chosen by hand, by contact key
   const params = useSearchParams();
   const [view, setView] = useState<View>(params.get("ver") === "sin-telefono" ? "nophone" : "year");
   const [phones, setPhones] = useState<Record<string, string>>({});
@@ -70,7 +93,10 @@ function Resenas() {
     return true;
   }
 
+  const langOf = (r: Row) => langs[r.key] || guessLang(r.phone);
+
   function send(r: Row) {
+    const message = messages[langOf(r)];
     const name = greetingName(r.name);
     const text = name ? message.replaceAll("{nombre}", name) : message.replaceAll(" {nombre}", "").replaceAll("{nombre}", "");
     window.open(`https://wa.me/${waPhone(r.phone)}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
@@ -99,11 +125,19 @@ function Resenas() {
       <PageHeader title="Pedir reseñas" subtitle="Clientes y propietarios de negocios cerrados, para pedirles su opinión en Google" />
 
       <div className="bg-white rounded-2xl border border-gray-100 p-5 mb-6">
-        <label htmlFor="mensaje" className="block font-semibold text-gray-900">Mensaje</label>
+        <div className="flex items-center justify-between gap-3">
+          <label htmlFor="mensaje" className="font-semibold text-gray-900">Mensaje</label>
+          <div className="inline-flex border border-gray-200 rounded-lg p-0.5 text-sm">
+            {LANGS.map((l) => (
+              <button key={l.value} onClick={() => setEditing(l.value)} aria-pressed={editing === l.value}
+                className={`px-3 py-1.5 rounded-md ${editing === l.value ? "bg-blue-600 text-white" : "text-gray-600"}`}>{l.label}</button>
+            ))}
+          </div>
+        </div>
         <p className="text-sm text-gray-500 mt-0.5 mb-3">
-          <b>{"{nombre}"}</b> se cambia por el nombre de cada persona. Los cambios que hagas aquí valen hasta que salgas de la página.
+          <b>{"{nombre}"}</b> se cambia por el nombre de cada persona. Los números de Estados Unidos y Canadá salen en inglés; puedes cambiar el idioma junto a cada botón. Los cambios que hagas aquí valen hasta que salgas de la página.
         </p>
-        <textarea id="mensaje" value={message} onChange={(e) => setMessage(e.target.value)} rows={9}
+        <textarea id="mensaje" lang={editing} value={messages[editing]} onChange={(e) => setMessages((m) => ({ ...m, [editing]: e.target.value }))} rows={9}
           className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm text-gray-900 focus:ring-2 focus:ring-blue-500" />
       </div>
 
@@ -138,10 +172,16 @@ function Resenas() {
                   )}
                 </div>
                 {waPhone(r.phone) ? (
-                  <button onClick={() => send(r)}
-                    className={`text-sm font-medium px-4 py-2 rounded-lg ${r.askedAt ? "border border-gray-200 text-gray-600 hover:bg-gray-50" : "bg-emerald-600 hover:bg-emerald-700 text-white"}`}>
-                    {r.askedAt ? "Abrir otra vez" : "Abrir WhatsApp"}
-                  </button>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <select value={langOf(r)} onChange={(e) => setLangs((l) => ({ ...l, [r.key]: e.target.value as Lang }))}
+                      aria-label={`Idioma del mensaje para ${r.name}`} className="px-2 py-2 border border-gray-200 rounded-lg text-sm text-gray-700 bg-white">
+                      {LANGS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+                    </select>
+                    <button onClick={() => send(r)}
+                      className={`text-sm font-medium px-4 py-2 rounded-lg ${r.askedAt ? "border border-gray-200 text-gray-600 hover:bg-gray-50" : "bg-emerald-600 hover:bg-emerald-700 text-white"}`}>
+                      {r.askedAt ? "Abrir otra vez" : "Abrir WhatsApp"}
+                    </button>
+                  </div>
                 ) : (
                   <form onSubmit={(e) => { e.preventDefault(); savePhone(r); }} className="flex gap-2">
                     <input type="tel" value={phones[r.key] ?? r.phone ?? ""} onChange={(e) => setPhones((p) => ({ ...p, [r.key]: e.target.value }))}
