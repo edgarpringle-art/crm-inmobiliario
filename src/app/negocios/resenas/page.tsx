@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import PageHeader from "@/components/PageHeader";
-import { GOOGLE_PROFILE } from "@/components/portal/brand";
+import { BROKER, GOOGLE_PROFILE } from "@/components/portal/brand";
 import { DEAL_TYPES, formatDate, getLabel } from "@/lib/constants";
 import { waPhone } from "@/lib/phone";
 import type { Contact, IncompleteDeal } from "@/lib/closingContacts";
@@ -22,6 +22,9 @@ En el 2027 venimos con novedades: ya estaremos formalizados como *PANAMAINMO REA
 
 Y quiero pedirte un favor que toma 2 minutos: cuéntame en Google cómo fue tu experiencia. Me ayuda muchísimo a que más personas nos conozcan 👇
 ${GOOGLE_PROFILE}
+
+También puedes seguirnos en Instagram para ver propiedades y novedades 📲
+${BROKER.instagramUrl}
 
 ¡Un abrazo y felices fiestas para ti y los tuyos! 🎄`;
 
