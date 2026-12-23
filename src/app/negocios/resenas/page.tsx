@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import PageHeader from "@/components/PageHeader";
-import { BROKER, GOOGLE_PROFILE } from "@/components/portal/brand";
+import { BROKER, GOOGLE_REVIEW } from "@/components/portal/brand";
 import { DEAL_TYPES, formatDate, getLabel } from "@/lib/constants";
 import { waPhone } from "@/lib/phone";
 import type { Contact, IncompleteDeal } from "@/lib/closingContacts";
@@ -24,8 +24,8 @@ Si te está llegando este mensaje es porque este año cerramos juntos algún neg
 
 En el 2027 venimos con novedades: ya estaremos formalizados como *PANAMAINMO REAL ESTATE AND LEGAL*.
 
-Y quiero pedirte un favor que toma 2 minutos: cuéntame en Google cómo fue tu experiencia. Me ayuda muchísimo a que más personas nos conozcan:
-${GOOGLE_PROFILE}
+Y quiero pedirte un favor que toma 2 minutos: *déjame tu feedback en las reseñas de Google*. Toca el enlace, elige las estrellas y cuéntame cómo fue tu experiencia. Me ayuda muchísimo a que más personas nos conozcan:
+${GOOGLE_REVIEW}
 
 También puedes seguirnos en Instagram para ver propiedades y novedades:
 ${BROKER.instagramUrl}
@@ -37,8 +37,8 @@ If you're receiving this message, it's because we closed a real estate deal toge
 
 We have exciting news for 2027: we'll be officially established as *PANAMAINMO REAL ESTATE AND LEGAL*.
 
-I'd also like to ask you a favor that takes 2 minutes: please share on Google how your experience was. It really helps more people find us:
-${GOOGLE_PROFILE}
+I'd also like to ask you a favor that takes 2 minutes: *please leave me your feedback in our Google reviews*. Tap the link, choose your stars and tell me how your experience was. It really helps more people find us:
+${GOOGLE_REVIEW}
 
 You can also follow us on Instagram for properties and news:
 ${BROKER.instagramUrl}
