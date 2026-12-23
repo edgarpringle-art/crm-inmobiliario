@@ -10,6 +10,9 @@ export async function GET(request: NextRequest) {
     const q = (sp.get("q") || "").trim();
     const type = sp.get("type") || "";
     const op = sp.get("op") || "";
+    const beds = Number(sp.get("beds")) || 0; // exact, except 4 = "4 or more"
+    const min = Number(sp.get("min")) || 0;
+    const max = Number(sp.get("max")) || 0;
     const page = Math.max(1, Number(sp.get("page")) || 1);
     const limit = 30;
 
@@ -17,6 +20,8 @@ export async function GET(request: NextRequest) {
     const args: (string | number)[] = [];
     if (type) { where += " AND propertyType = ?"; args.push(type); }
     if (op) { where += " AND (operationType = ? OR operationType = 'VENTA_Y_ALQUILER')"; args.push(op); }
+    if (beds) { where += ` AND bedrooms ${beds >= 4 ? ">=" : "="} ?`; args.push(beds); }
+    if (max) { where += ` AND ${op === "ALQUILER" ? "rentPrice" : "salePrice"} BETWEEN ? AND ?`; args.push(min, max); }
     if (q) {
       where += " AND (title LIKE ? OR sector LIKE ? OR city LIKE ? OR corregimiento LIKE ? OR buildingName LIKE ? OR mlsId = ?)";
       const like = `%${q}%`;

@@ -41,7 +41,7 @@ interface NavItem {
 const ALL_NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Dashboard", icon: HiHome, description: "Resumen general", visibleFor: ["broker", "admin", "agent"] },
   { href: "/clientes", label: "Clientes", icon: HiUsers, description: "Embudo de clientes", visibleFor: ["broker", "admin", "agent"] },
-  { href: "/propiedades", label: "Propiedades", icon: HiOfficeBuilding, description: "Inventario de propiedades", visibleFor: ["broker", "admin", "agent"] },
+  { href: "/propiedades", label: "Propiedades", icon: HiOfficeBuilding, description: "Nuestras y de la red MLS", visibleFor: ["broker", "admin", "agent"] },
   { href: "/negocios", label: "Negocios", icon: HiBriefcase, description: "Ventas y alquileres", visibleFor: ["broker", "admin", "agent"], badge: "phones" },
   { href: "/tareas", label: "Tareas", icon: HiClipboardCheck, description: "Seguimientos y recordatorios", visibleFor: ["broker", "admin", "agent"], badge: "leads" },
   { href: "/visitas", label: "Visitas", icon: HiCalendar, description: "Agenda de visitas a propiedades", visibleFor: ["broker", "admin", "agent"], badge: "visits" },

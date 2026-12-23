@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import toast from "react-hot-toast";
 import PageHeader from "@/components/PageHeader";
 import SearchBar from "@/components/SearchBar";
 import StatusBadge from "@/components/StatusBadge";
@@ -38,6 +39,17 @@ interface Property {
   deliveryDate?: string | null;
   salePriceMax?: number | null;
   areaMax?: number | null;
+  mlsId?: string; // only on MLS network listings; our own don't have it
+}
+
+type Source = "own" | "mls" | "all";
+interface MlsList { items: Property[]; total: number; page: number }
+
+/** MLS listings only have a public page; our own open in the CRM. */
+const linkProps = (p: Property) => (p.mlsId ? { href: `/p/${p.id}`, target: "_blank" } : { href: `/propiedades/${p.id}` });
+
+function SourceBadge({ prop }: { prop: Property }) {
+  return <StatusBadge label={prop.mlsId ? `MLS #${prop.mlsId}` : "Nuestra"} colorClass={prop.mlsId ? "bg-slate-700 text-white" : "bg-emerald-600 text-white"} />;
 }
 
 export default function PropiedadesPage() {
@@ -51,6 +63,10 @@ export default function PropiedadesPage() {
   const [bedroomFilter, setBedroomFilter] = useState("");
   const [newProjectOnly, setNewProjectOnly] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
+  const [source, setSource] = useState<Source>("own");
+  const [mls, setMls] = useState<MlsList | null>(null);
+  const [mlsFailed, setMlsFailed] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   const activeFilters = [statusFilter, typeFilter, operationFilter, priceRange, bedroomFilter].filter(Boolean).length + (newProjectOnly ? 1 : 0);
@@ -68,6 +84,41 @@ export default function PropiedadesPage() {
     }
     fetchProperties();
   }, [search, statusFilter]);
+
+  // MLS network listings with the same filters. They are always available and never "new projects".
+  const mlsExcluded = newProjectOnly || (!!statusFilter && statusFilter !== "DISPONIBLE");
+  const mlsQuery = new URLSearchParams({
+    ...(search.trim() && { q: search.trim() }), ...(typeFilter && { type: typeFilter }), ...(operationFilter && { op: operationFilter }),
+    ...(bedroomFilter && { beds: bedroomFilter }), ...(priceRange && { min: priceRange.split("-")[0], max: priceRange.split("-")[1] }),
+  }).toString();
+
+  async function fetchMls(params: string, page: number): Promise<MlsList> {
+    const res = await fetch(`/api/mls?${params}&page=${page}`);
+    if (!res.ok) throw new Error("MLS");
+    const d = await res.json();
+    return { items: d.items.map((i: Property) => ({ ...i, status: "DISPONIBLE" })), total: d.total, page };
+  }
+
+  useEffect(() => {
+    let stale = false;
+    const id = setTimeout(() => {
+      fetchMls(mlsQuery, 1)
+        .then((d) => { if (!stale) { setMls(d); setMlsFailed(false); } })
+        .catch(() => { if (!stale) { setMls(null); setMlsFailed(true); } });
+    }, 250);
+    return () => { stale = true; clearTimeout(id); };
+  }, [mlsQuery]);
+
+  async function loadMoreMls() {
+    if (!mls) return;
+    setLoadingMore(true);
+    try {
+      const next = await fetchMls(mlsQuery, mls.page + 1);
+      // Ignore the page if the filters changed meanwhile.
+      setMls((cur) => (cur === mls ? { ...next, items: [...mls.items, ...next.items] } : cur));
+    } catch { toast.error("No se pudieron cargar más propiedades del MLS"); }
+    setLoadingMore(false);
+  }
 
   // Client-side filtering for advanced filters
   const filteredProperties = properties.filter((prop) => {
@@ -87,6 +138,17 @@ export default function PropiedadesPage() {
     return true;
   });
 
+  const mlsItems = mlsExcluded ? [] : mls?.items || [];
+  const mlsTotal = mlsExcluded ? 0 : mls?.total ?? null;
+  const shown = source === "own" ? filteredProperties : source === "mls" ? mlsItems : [...filteredProperties, ...mlsItems];
+  const total = source === "own" ? filteredProperties.length : (source === "all" ? filteredProperties.length : 0) + (mlsTotal ?? 0);
+  const waiting = (source !== "mls" && loading) || (source !== "own" && !mlsExcluded && !mls && !mlsFailed);
+  const tabs: { value: Source; label: string; n: number | null }[] = [
+    { value: "own", label: "Nuestras", n: loading ? null : filteredProperties.length },
+    { value: "mls", label: "Red MLS", n: mlsTotal },
+    { value: "all", label: "Todas", n: loading || mlsTotal == null ? null : filteredProperties.length + mlsTotal },
+  ];
+
   function clearFilters() {
     setStatusFilter("");
     setTypeFilter("");
@@ -100,12 +162,27 @@ export default function PropiedadesPage() {
 
   return (
     <div>
-      <PageHeader title="Propiedades" subtitle={`${filteredProperties.length} resultados`}>
+      <PageHeader title="Propiedades" subtitle={`${total.toLocaleString("en-US")} resultados`}>
         <Link href="/propiedades/nuevo" className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 px-5 py-2.5 rounded-xl font-medium transition-all shadow-sm shadow-blue-200">
           <HiHome className="w-4 h-4" />
           Nueva Propiedad
         </Link>
       </PageHeader>
+
+      {/* Our own listings vs. the MLS network */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4">
+        <div className="flex bg-white border border-gray-200 rounded-xl p-1 text-sm">
+          {tabs.map((t) => (
+            <button key={t.value} onClick={() => setSource(t.value)} aria-pressed={source === t.value}
+              className={`px-3 sm:px-4 py-1.5 rounded-lg font-medium transition-colors ${source === t.value ? "bg-blue-600 text-white" : "text-gray-600 hover:bg-gray-50"}`}>
+              {t.label}{t.n != null && ` (${t.n.toLocaleString("en-US")})`}
+            </button>
+          ))}
+        </div>
+        <p className="text-sm text-gray-500">
+          {source === "own" ? "Las que cargó tu equipo en el CRM." : source === "mls" ? "De otros corredores, importadas del MLS ACOBIR." : "Primero las nuestras, después las del MLS."}
+        </p>
+      </div>
 
       {/* Search and filter bar */}
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
@@ -211,20 +288,25 @@ export default function PropiedadesPage() {
         </div>
       )}
 
-      {loading ? (
+      {source !== "own" && mlsFailed && <p className="text-sm text-red-600 mb-4">No se pudo cargar el MLS. Recarga la página.</p>}
+
+      {waiting ? (
         <div className="flex justify-center py-12"><div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600" /></div>
-      ) : filteredProperties.length === 0 ? (
+      ) : shown.length === 0 && source !== "own" ? (
+        <p className="bg-white rounded-2xl border border-gray-100 p-10 text-center text-gray-500">No hay propiedades con esos filtros.</p>
+      ) : shown.length === 0 ? (
         <EmptyState title="No hay propiedades" message="Agrega tu primera propiedad para comenzar." actionLabel="Nueva Propiedad" actionHref="/propiedades/nuevo" />
       ) : viewMode === "grid" ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredProperties.map((prop) => (
-            <Link key={prop.id} href={`/propiedades/${prop.id}`} className="card-hover bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-100/80">
+          {shown.map((prop) => (
+            <Link key={prop.id} {...linkProps(prop)} className="card-hover bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-100/80">
               <div className="bg-gradient-to-br from-gray-50 to-gray-100 p-8 flex items-center justify-center relative">
                 <HiHome className="w-16 h-16 text-gray-300" />
                 <div className="absolute top-3 right-3">
                   <StatusBadge label={getLabel(PROPERTY_STATUSES, prop.status)} colorClass={getStatusColor(PROPERTY_STATUSES, prop.status)} />
                 </div>
                 <div className="absolute top-3 left-3 flex flex-col gap-1.5 items-start">
+                  <SourceBadge prop={prop} />
                   <StatusBadge label={getLabel(OPERATION_TYPES, prop.operationType)} colorClass={prop.operationType === "VENTA" ? "bg-blue-600 text-white" : "bg-teal-600 text-white"} />
                   {prop.isNewProject ? <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide bg-amber-500 text-white px-2 py-0.5 rounded-full"><HiSparkles className="w-3 h-3" />Proyecto Nuevo</span> : null}
                 </div>
@@ -268,11 +350,12 @@ export default function PropiedadesPage() {
         </div>
       ) : (
         /* List View */
-        <div className="bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-100/80">
+        <div className="bg-white rounded-2xl shadow-sm overflow-x-auto border border-gray-100/80">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-gray-50/80 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
                 <th className="px-6 py-3">Propiedad</th>
+                <th className="px-6 py-3">Origen</th>
                 <th className="px-6 py-3">Ubicacion</th>
                 <th className="px-6 py-3">Tipo</th>
                 <th className="px-6 py-3">Precio</th>
@@ -281,14 +364,15 @@ export default function PropiedadesPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
-              {filteredProperties.map((prop) => (
+              {shown.map((prop) => (
                 <tr key={prop.id} className="hover:bg-blue-50/30 transition-colors">
                   <td className="px-6 py-4">
-                    <Link href={`/propiedades/${prop.id}`} className="font-semibold text-gray-900 hover:text-blue-600 transition-colors">
+                    <Link {...linkProps(prop)} className="font-semibold text-gray-900 hover:text-blue-600 transition-colors">
                       {prop.title}
                     </Link>
                     {prop.isNewProject ? <span className="ml-2 inline-flex items-center gap-1 text-[10px] font-bold uppercase bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded"><HiSparkles className="w-3 h-3" />Nuevo</span> : null}
                   </td>
+                  <td className="px-6 py-4 whitespace-nowrap"><SourceBadge prop={prop} /></td>
                   <td className="px-6 py-4 text-gray-500">
                     {[prop.sector, prop.city].filter(Boolean).join(", ") || "—"}
                   </td>
@@ -308,6 +392,14 @@ export default function PropiedadesPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {!waiting && source !== "own" && !mlsExcluded && mls && mls.items.length < mls.total && (
+        <div className="text-center mt-6">
+          <button onClick={loadMoreMls} disabled={loadingMore} className="px-5 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-50 disabled:opacity-50">
+            {loadingMore ? "Cargando…" : `Ver más del MLS (${mls.items.length} de ${mls.total.toLocaleString("en-US")})`}
+          </button>
         </div>
       )}
     </div>
