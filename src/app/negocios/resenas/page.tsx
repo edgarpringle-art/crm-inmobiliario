@@ -32,7 +32,7 @@ const YEAR = String(new Date().getFullYear());
 
 /** First name for the greeting; empty for companies ("Inversiones X, S.A."). */
 function greetingName(name: string): string {
-  return /\b(s\.?\s?a\.?|inc|corp|llc|ltd|s\.?\s?r\.?\s?l|fundaci[oó]n|inversiones|grupo|inmobiliaria)(?=[\s.,]|$)/i.test(name) ? "" : name.split(/\s+/)[0];
+  return /\b(s\.?\s?a\.?|inc|corp|llc|ltd|s\.?\s?r\.?\s?l|fundaci[oó]n|inversiones|grupo|inmobiliaria|realty|properties)(?=[\s.,]|$)/i.test(name) ? "" : name.split(/\s+/)[0];
 }
 
 type View = "year" | "all" | "nophone";
