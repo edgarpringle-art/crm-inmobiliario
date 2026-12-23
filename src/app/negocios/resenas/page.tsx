@@ -14,12 +14,16 @@ import { HiCheckCircle } from "react-icons/hi";
 type Row = Contact;
 
 // No reward is offered here on purpose: Google removes reviews given in exchange for benefits.
-const DEFAULT_MESSAGE = `Hola {nombre}, te saluda Edgar Pringle. Este año cerramos juntos un negocio inmobiliario y quiero darte las gracias por tu confianza.
+const DEFAULT_MESSAGE = `¡Hola {nombre}! 👋 Te saluda Edgar Pringle.
 
-En 2027 formalizamos la empresa como *PANAMAINMO REAL ESTATE AND LEGAL*. ¿Me regalas 2 minutos para contar tu experiencia en Google? Tu opinión sincera nos ayuda mucho:
+Si te está llegando este mensaje es porque este año cerramos juntos algún negocio inmobiliario. ¡Gracias por confiar en mí! 🙌
+
+En el 2027 venimos con novedades: ya estaremos formalizados como *PANAMAINMO REAL ESTATE AND LEGAL*.
+
+Y quiero pedirte un favor que toma 2 minutos: cuéntame en Google cómo fue tu experiencia. Me ayuda muchísimo a que más personas nos conozcan 👇
 ${GOOGLE_PROFILE}
 
-¡Gracias de antemano y felices fiestas! 🎄`;
+¡Un abrazo y felices fiestas para ti y los tuyos! 🎄`;
 
 const YEAR = String(new Date().getFullYear());
 
