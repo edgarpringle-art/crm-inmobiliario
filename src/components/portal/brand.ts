@@ -19,9 +19,6 @@ export const BROKER = {
 /** Google Business Profile, where clients leave reviews. */
 export const GOOGLE_PROFILE = "https://www.google.com/maps?cid=12895375221734353842";
 
-/** Same profile, opening straight on the "write a review" box (asks for a Google sign-in). */
-export const GOOGLE_REVIEW = "https://g.page/r/CbKr2Qhxk_WyEBM/review";
-
 export const waLink = (text?: string) =>
   `https://wa.me/${BROKER.phone}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 

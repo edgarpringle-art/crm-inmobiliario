@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import PageHeader from "@/components/PageHeader";
-import { BROKER, GOOGLE_REVIEW } from "@/components/portal/brand";
+import { BROKER, GOOGLE_PROFILE } from "@/components/portal/brand";
 import { DEAL_TYPES, formatDate, getLabel } from "@/lib/constants";
 import { waPhone } from "@/lib/phone";
 import type { Contact, IncompleteDeal } from "@/lib/closingContacts";
@@ -17,6 +17,7 @@ type Row = Contact;
 // No emojis: WhatsApp on the computer shows them as "�" when they arrive through a wa.me link.
 type Lang = "es" | "en";
 const LANGS: { value: Lang; label: string }[] = [{ value: "es", label: "Español" }, { value: "en", label: "Inglés" }];
+// Profile link, not the direct "write a review" one: that one redirects to a sign-in, so WhatsApp shows no preview image.
 const DEFAULT_MESSAGES: Record<Lang, string> = {
   es: `¡Hola {nombre}! Te saluda Edgar Pringle.
 
@@ -24,8 +25,8 @@ Si te está llegando este mensaje es porque este año cerramos juntos algún neg
 
 En el 2027 venimos con novedades: ya estaremos formalizados como *PANAMAINMO REAL ESTATE AND LEGAL*.
 
-Y quiero pedirte un favor que toma 2 minutos: *déjame tu feedback en las reseñas de Google*. Toca el enlace, elige las estrellas y cuéntame cómo fue tu experiencia. Me ayuda muchísimo a que más personas nos conozcan:
-${GOOGLE_REVIEW}
+Y quiero pedirte un favor que toma 2 minutos: *déjame tu feedback en Google*. Toca el enlace, entra a la pestaña de *Reseñas* (u *Opiniones*), elige las estrellas y cuéntame cómo fue tu experiencia. Me ayuda muchísimo a que más personas nos conozcan:
+${GOOGLE_PROFILE}
 
 También puedes seguirnos en Instagram para ver propiedades y novedades:
 ${BROKER.instagramUrl}
@@ -37,8 +38,8 @@ If you're receiving this message, it's because we closed a real estate deal toge
 
 We have exciting news for 2027: we'll be officially established as *PANAMAINMO REAL ESTATE AND LEGAL*.
 
-I'd also like to ask you a favor that takes 2 minutes: *please leave me your feedback in our Google reviews*. Tap the link, choose your stars and tell me how your experience was. It really helps more people find us:
-${GOOGLE_REVIEW}
+I'd also like to ask you a favor that takes 2 minutes: *please leave me your feedback on Google*. Tap the link, go to the *Reviews* tab, choose your stars and tell me how your experience was. It really helps more people find us:
+${GOOGLE_PROFILE}
 
 You can also follow us on Instagram for properties and news:
 ${BROKER.instagramUrl}
