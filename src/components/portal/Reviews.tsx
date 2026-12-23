@@ -1,4 +1,4 @@
-import { SERIF } from "./brand";
+import { GOOGLE_PROFILE, SERIF } from "./brand";
 import { tr, type Lang } from "./i18n";
 import { IconArrow } from "./icons";
 import SectionTitle from "./SectionTitle";
@@ -7,8 +7,6 @@ import SectionTitle from "./SectionTitle";
 // Only real clients: never team members, and never edit the text.
 // `translated`: the languages whose text is our translation (the card says so).
 interface Review { name: string; stars: number; es: string; en: string; translated?: Lang[] }
-
-const GOOGLE_PROFILE = "https://www.google.com/maps?cid=12895375221734353842";
 
 const REVIEWS: Review[] = [
   {
