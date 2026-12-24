@@ -7,7 +7,7 @@ export const LANG_COOKIE = "pi_lang";
 const lcFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 const es = {
-  nav: { home: "Inicio", properties: "Propiedades", projects: "Proyectos Nuevos", services: "Servicios", about: "Nosotros", wanted: "Buscamos", sell: "Vender", guides: "Guías", contact: "Contacto" },
+  nav: { home: "Inicio", properties: "Propiedades", projects: "Proyectos Nuevos", services: "Servicios", about: "Nosotros", wanted: "Buscamos", sell: "Vende tu propiedad", guides: "Guías", contact: "Contacto" },
   header: { license: "Licencia", menu: "Menú", skip: "Saltar al contenido", home: "PanamaInmo — Inicio", waMsg: "Hola PanamaInmo, me interesa una propiedad." },
   footer: {
     tagline: "Real Estate & Legal Advisory en Panamá. Compra, venta, alquiler y asesoría legal inmobiliaria con transparencia y respaldo profesional.",
@@ -300,7 +300,7 @@ const es = {
 };
 
 const en: typeof es = {
-  nav: { home: "Home", properties: "Properties", projects: "New Developments", services: "Services", about: "About us", wanted: "Wanted", sell: "Sell", guides: "Guides", contact: "Contact" },
+  nav: { home: "Home", properties: "Properties", projects: "New Developments", services: "Services", about: "About us", wanted: "Wanted", sell: "Sell your property", guides: "Guides", contact: "Contact" },
   header: { license: "License", menu: "Menu", skip: "Skip to content", home: "PanamaInmo — Home", waMsg: "Hi PanamaInmo, I'm interested in a property." },
   footer: {
     tagline: "Real Estate & Legal Advisory in Panama. Buying, selling, renting and real estate legal advice with transparency and professional support.",

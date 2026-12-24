@@ -29,7 +29,7 @@ export const NAV = [
   { href: "/propiedades", key: "properties" },
   { href: "/proyectos", key: "projects" },
   { href: "/nosotros", key: "about" },
-  { href: "/buscamos", key: "wanted" },
+  { href: "/vender", key: "sell" },
   { href: "/guias", key: "guides" },
   { href: "/contacto", key: "contact" },
 ] as const;

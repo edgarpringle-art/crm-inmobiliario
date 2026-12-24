@@ -50,13 +50,13 @@ export default function PortalHeader({ portal = false, lang = "es" }: { portal?:
         <div className={`max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4 transition-[padding] duration-300 ${scrolled ? "py-2" : "py-3.5"}`}>
           <Link href={h("/")} className="shrink-0" aria-label={t.header.home}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/panamainmo-logo.png" alt="PanamaInmo — Real Estate & Legal Advisory" className={`w-auto transition-all duration-300 ${scrolled ? "h-8 sm:h-9" : "h-9 sm:h-11"}`} />
+            <img src="/brand/panamainmo-logo.png" alt="PanamaInmo — Real Estate & Legal Advisory" className={`w-auto transition-all duration-300 ${scrolled ? "h-8 sm:h-9" : "h-9 sm:h-11 lg:h-9 xl:h-11"}`} />
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-4 xl:gap-6">
+          <nav className="hidden lg:flex items-center gap-3 xl:gap-5">
             {NAV.filter((n) => n.href !== "/").map((n) => ( /* the logo already links home */
               <Link key={n.href} href={h(n.href)}
-                className={`group/nav relative whitespace-nowrap text-[12px] xl:text-[13px] font-medium uppercase tracking-[0.12em] xl:tracking-[0.16em] transition-colors py-1 ${
+                className={`group/nav relative whitespace-nowrap text-[12px] xl:text-[13px] font-medium uppercase tracking-[0.06em] xl:tracking-[0.1em] transition-colors py-1 ${
                   isActive(n.href) ? "text-[#1E1A15]" : "text-[#6B6155] hover:text-[#1E1A15]"
                 }`}>
                 {t.nav[n.key]}

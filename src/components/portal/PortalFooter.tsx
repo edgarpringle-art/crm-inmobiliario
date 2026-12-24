@@ -37,7 +37,6 @@ export default function PortalFooter({ portal = false, lang = "es" }: { portal?:
             <li><Link href={h("/servicios")} className="inline-block py-1 hover:text-white transition-colors">{t.nav.services}</Link></li>
             <li><Link href={h("/nosotros")} className="inline-block py-1 hover:text-white transition-colors">{t.nav.about}</Link></li>
             <li><Link href={h("/vender")} className="inline-block py-1 hover:text-white transition-colors">{t.sell.footer}</Link></li>
-            <li><Link href={h("/buscamos")} className="inline-block py-1 hover:text-white transition-colors">{t.nav.wanted}</Link></li>
             <li><Link href={h("/guias")} className="inline-block py-1 hover:text-white transition-colors">{t.nav.guides}</Link></li>
             <li><Link href={h("/contacto")} className="inline-block py-1 hover:text-white transition-colors">{t.nav.contact}</Link></li>
           </ul>

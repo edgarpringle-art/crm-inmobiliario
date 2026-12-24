@@ -16,7 +16,8 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
   const t = tr(lang).wanted;
-  return { title: t.metaTitle, description: t.metaDesc, alternates: pageAlternates("/buscamos", lang) };
+  // Hidden for now: not in the menu, the sitemap or Google. The page still works for sharing its link with brokers.
+  return { title: t.metaTitle, description: t.metaDesc, alternates: pageAlternates("/buscamos", lang), robots: { index: false, follow: true } };
 }
 
 const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
