@@ -1,9 +1,13 @@
 // Legal guides shown at /guias (ES) and /en/guias (EN). General information, reviewed by the legal team.
 // Keep amounts hedged ("consulta el monto vigente") — they change by decree.
 
-export interface GuideSection { h: string; p?: string[]; list?: string[] }
+import { GUIDE_DRAFTS } from "./guideDrafts";
+import type { Lang } from "./i18n";
+
+export interface GuideTable { head: string[]; rows: string[][] }
+export interface GuideSection { h: string; p?: string[]; list?: string[]; table?: GuideTable }
 // seoTitle/seoDesc: search-snippet copy (falls back to title/summary); "{year}" becomes the current year.
-export interface GuideText { title: string; summary: string; sections: GuideSection[]; seoTitle?: string; seoDesc?: string }
+export interface GuideText { title: string; summary: string; sections: GuideSection[]; faq?: { q: string; a: string }[]; seoTitle?: string; seoDesc?: string }
 export interface Guide { slug: string; minutes: number; img: string; es: GuideText; en: GuideText }
 
 const img = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1400&q=75`;
@@ -278,7 +282,7 @@ export const GUIDES: Guide[] = [
     img: img("1500382017468-9049fed747ef"),
     es: {
       title: "Título de propiedad vs. derechos posesorios",
-      seoTitle: "Título de propiedad vs. derechos posesorios: riesgos al comprar",
+      seoTitle: "Derechos posesorios en Panamá: qué son y diferencias con el título",
       seoDesc: "¿Vas a comprar un terreno con derechos posesorios? Diferencias con el título inscrito, por qué el banco no lo financia, cómo titular ante ANATI y qué revisar antes de pagar.",
       summary: "En playas y en el interior se venden muchos terrenos con derechos posesorios. Te explicamos la diferencia y los riesgos.",
       sections: [
@@ -324,6 +328,12 @@ export const GUIDES: Guide[] = [
     },
   },
 ];
+
+/** Text to show for a guide. Unapproved drafts appear on previews and locally, never on the live site. */
+export function guideText(g: Guide, lang: Lang): { text: GuideText; draft: boolean } {
+  const draft = process.env.VERCEL_ENV !== "production" ? GUIDE_DRAFTS[g.slug]?.[lang] : undefined;
+  return draft ? { text: draft, draft: true } : { text: g[lang], draft: false };
+}
 
 export const guideBySlug = (slug: string) => GUIDES.find((g) => g.slug === slug) || null;
 

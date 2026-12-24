@@ -9,7 +9,7 @@ import { SANS, SERIF, portalHref, waLink } from "@/components/portal/brand";
 import { IconBack, IconCheck, IconWA } from "@/components/portal/icons";
 import { SITE_URL, collectLandings, landingPath, pageAlternates, zoneName } from "@/components/portal/seo";
 import { getAvailableProperties } from "@/components/portal/data";
-import { GUIDES, GUIDES_MODIFIED, GUIDES_PUBLISHED, GUIDE_LANDINGS, guideBySlug } from "@/components/portal/guides";
+import { GUIDES, GUIDES_MODIFIED, GUIDES_PUBLISHED, GUIDE_LANDINGS, guideBySlug, guideText } from "@/components/portal/guides";
 
 type Params = Promise<{ slug: string }>;
 
@@ -17,14 +17,14 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const lang = await getLang();
   const g = guideBySlug((await params).slug);
   if (!g) return { title: tr(lang).detail.notFound };
-  const x = g[lang];
+  const x = guideText(g, lang).text;
   const year = String(new Date().getFullYear());
   const title = (x.seoTitle || x.title).replace("{year}", year);
   const description = (x.seoDesc || x.summary).replace("{year}", year);
   return {
     title: `${title} | PanamaInmo`, description,
     alternates: pageAlternates(`/guias/${g.slug}`, lang),
-    openGraph: { title, description, type: "article", siteName: "PanamaInmo", images: [{ url: g.img }] },
+    openGraph: { title, description, url: pageAlternates(`/guias/${g.slug}`, lang).canonical, type: "article", siteName: "PanamaInmo", images: [{ url: g.img }] },
   };
 }
 
@@ -34,7 +34,7 @@ export default async function GuiaPage({ params }: { params: Params }) {
   const portal = await isPortalRequest();
   const lang = await getLang();
   const t = tr(lang).guides;
-  const x = g[lang];
+  const { text: x, draft } = guideText(g, lang);
   const h = (path: string) => portalHref(path, portal, lang);
   const ld = {
     "@context": "https://schema.org", "@type": "Article", headline: x.title, description: x.summary, image: g.img, inLanguage: lang,
@@ -42,6 +42,10 @@ export default async function GuiaPage({ params }: { params: Params }) {
     publisher: { "@type": "Organization", name: "PanamaInmo", logo: { "@type": "ImageObject", url: `${SITE_URL}/brand/panamainmo-logo.png` } },
     mainEntityOfPage: pageAlternates(`/guias/${g.slug}`, lang).canonical,
     datePublished: GUIDES_PUBLISHED, dateModified: GUIDES_MODIFIED,
+  };
+  const faqLd = x.faq && {
+    "@context": "https://schema.org", "@type": "FAQPage",
+    mainEntity: x.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
   };
   const others = GUIDES.filter((o) => o.slug !== g.slug).slice(0, 3);
   let explore: { path: string; label: string }[] = (GUIDE_LANDINGS[g.slug] || []).map((l) => ({ path: l.path, label: l[lang] }));
@@ -54,12 +58,13 @@ export default async function GuiaPage({ params }: { params: Params }) {
 
   return (
     <div className="min-h-screen bg-[#FBF8F3] text-[#1E1A15]" style={SANS}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd ? [ld, faqLd] : ld).replace(/</g, "\\u003c") }} />
       <PortalHeader portal={portal} lang={lang} />
       <article className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
         <Link href={h("/guias")} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6B6155] hover:text-[#1E1A15] uppercase tracking-[0.15em]">
           <IconBack /> {t.back}
         </Link>
+        {draft && <p className="mt-6 rounded-xl bg-amber-50 border border-amber-300 px-4 py-3 text-sm text-amber-900">{t.draft}</p>}
         <p className="mt-8 text-xs font-semibold text-[#8A6A3A] uppercase tracking-[0.3em] pi-enter">{t.heroEyebrow} · {t.minutes(g.minutes)}</p>
         <h1 className="mt-3 text-3xl sm:text-4xl leading-tight pi-enter" style={{ ...SERIF, animationDelay: "120ms" }}>{x.title}</h1>
         <p className="mt-4 text-lg text-[#6B6155] leading-relaxed pi-enter" style={{ animationDelay: "240ms" }}>{x.summary}</p>
@@ -80,8 +85,35 @@ export default async function GuiaPage({ params }: { params: Params }) {
                   ))}
                 </ul>
               )}
+              {s.table && (
+                <div className="overflow-x-auto rounded-2xl border border-[#E9E0D0] bg-white">
+                  <table className="w-full text-sm text-[#4A4238]">
+                    <thead className="bg-[#F3ECDF] text-[#8A6A3A]">
+                      <tr>{s.table.head.map((c, i) => <th key={i} scope="col" className="px-4 py-3 text-left font-semibold">{c}</th>)}</tr>
+                    </thead>
+                    <tbody>
+                      {s.table.rows.map((r) => (
+                        <tr key={r[0]} className="border-t border-[#EFE6D6] align-top">
+                          {r.map((c, i) => i === 0 ? <th key={i} scope="row" className="px-4 py-3 text-left font-medium text-[#1E1A15]">{c}</th> : <td key={i} className="px-4 py-3">{c}</td>)}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </section>
           ))}
+          {x.faq && (
+            <section>
+              <h2 className="text-2xl mb-4" style={SERIF}>{tr(lang).landing.faqTitle}</h2>
+              {x.faq.map((f) => (
+                <div key={f.q} className="mb-6">
+                  <h3 className="font-semibold text-[#1E1A15] mb-1.5">{f.q}</h3>
+                  <p className="text-[#4A4238] leading-relaxed">{f.a}</p>
+                </div>
+              ))}
+            </section>
+          )}
         </div>
 
         <p className="mt-10 text-xs text-[#9C9182] border-t border-[#E9E0D0] pt-5">{t.disclaimer}</p>
