@@ -86,7 +86,7 @@ export default async function GuiaPage({ params }: { params: Params }) {
                 </ul>
               )}
               {s.table && (
-                <div className="overflow-x-auto rounded-2xl border border-[#E9E0D0] bg-white">
+                <div className="w-0 min-w-full overflow-x-auto rounded-2xl border border-[#E9E0D0] bg-white">
                   <table className="w-full text-sm text-[#4A4238]">
                     <thead className="bg-[#F3ECDF] text-[#8A6A3A]">
                       <tr>{s.table.head.map((c, i) => <th key={i} scope="col" className="px-4 py-3 text-left font-semibold">{c}</th>)}</tr>

@@ -21,7 +21,7 @@ export default function ZonePrices({ list, landing, what, lang, portal }: {
     <section className="mt-14">
       <h2 className="text-2xl mb-3" style={SERIF}>{t.title(what)}</h2>
       <p className="text-[#4A4238] leading-relaxed mb-5 max-w-3xl">{t.intro(all ? money(all) : null)}</p>
-      <div className="overflow-x-auto rounded-2xl border border-[#E9E0D0] bg-white">
+      <div className="w-0 min-w-full overflow-x-auto rounded-2xl border border-[#E9E0D0] bg-white">
         <table className="w-full text-sm text-[#4A4238]">
           <thead className="bg-[#F3ECDF] text-xs uppercase tracking-[0.12em] text-[#8A6A3A]">
             <tr>
