@@ -7,10 +7,19 @@ import { parsePhotos, type PortalProperty } from "./brand";
 import { decodeEntities } from "@/lib/publicProperty";
 import { mlsDescriptionEn } from "@/lib/mls/translate";
 import type { Lang } from "./i18n";
-import { MIN_ZONE_LISTINGS, TYPES, matchesLanding, zonesOf, type Landing, type OpSlug } from "./seo";
+import { MIN_ZONE_LISTINGS, TYPES, isIndexableListing, matchesLanding, zonesOf, type Landing, type OpSlug } from "./seo";
 
 const str = (v: unknown) => (v == null ? null : String(v));
 const num = (v: unknown) => (v == null ? null : Number(v));
+
+// Selected the same way for the sitemap (list) and the page (one row), so both reach the same index decision.
+const QUALITY_COLS = `CASE WHEN json_valid(photos) THEN json_array_length(photos) ELSE 0 END AS photoCount,
+            length(trim(COALESCE(description, ''))) AS descriptionLength`;
+const indexable = (r: Record<string, unknown>) => isIndexableListing({
+  id: String(r.id), title: decodeEntities(str(r.title)), status: str(r.status), sector: str(r.sector), city: str(r.city),
+  salePrice: num(r.salePrice), rentPrice: num(r.rentPrice),
+  photoCount: Number(r.photoCount || 0), descriptionLength: Number(r.descriptionLength || 0),
+});
 
 // Plain objects only — these are passed to client components. Only the cover photo is sent.
 function toPortal(r: Record<string, unknown>, source: "own" | "mls"): PortalProperty {
@@ -27,6 +36,7 @@ function toPortal(r: Record<string, unknown>, source: "own" | "mls"): PortalProp
     developerName: source === "own" ? str(r.developerName) : null,
     salePriceMax: source === "own" ? num(r.salePriceMax) : null,
     areaMax: source === "own" ? num(r.areaMax) : null,
+    indexable: indexable(r),
   };
 }
 
@@ -41,7 +51,7 @@ function shuffle<T>(arr: T[]): T[] {
 // Server-only: own available properties and the MLS ACOBIR inventory.
 // Cached for an hour (and refreshed on CRM edits via the tag): search engines crawl thousands of
 // public pages and each one needs this list, so reading ~1,300 rows per visit burned the CPU quota.
-const loadAvailableCached = unstable_cache(() => loadAvailable(true), ["portal-available-properties-v2"], {
+const loadAvailableCached = unstable_cache(() => loadAvailable(true), ["portal-available-properties-v3"], {
   revalidate: 3600,
   tags: [PORTAL_PROPERTIES_TAG],
 });
@@ -68,14 +78,14 @@ async function loadAvailable(strict: boolean): Promise<PortalProperty[]> {
             salePrice, rentPrice, currency, area, landArea, bedrooms, bathrooms, parkingSpots,
             isNewProject, developerName, salePriceMax, areaMax,
             CASE WHEN json_valid(photos) THEN json_extract(photos, '$[0]') END AS cover,
-            CASE WHEN json_valid(photos) THEN json_array_length(photos) ELSE 0 END AS photoCount
+            ${QUALITY_COLS}
      FROM Property WHERE status = 'DISPONIBLE' ORDER BY createdAt DESC LIMIT 300`
   ).catch(soft<Record<string, unknown>>);
   const mls = await ensureMlsTable()
     .then(() => query<Record<string, unknown>>(
       `SELECT id, title, propertyType, operationType, sector, city, state,
               salePrice, rentPrice, currency, area, landArea, bedrooms, bathrooms, parkingSpots, corregimiento,
-              json_extract(photos, '$[0]') AS cover, json_array_length(photos) AS photoCount
+              json_extract(photos, '$[0]') AS cover, ${QUALITY_COLS}
        FROM MlsListing WHERE active = 1 AND title IS NOT NULL ORDER BY createdAt DESC`
     ))
     .catch(soft<Record<string, unknown>>);
@@ -86,7 +96,7 @@ async function loadAvailable(strict: boolean): Promise<PortalProperty[]> {
 export async function getPublicProperty(id: string, lang: Lang = "es"): Promise<Record<string, unknown> | null> {
   if (/^mls\d+$/.test(id)) {
     const rows = await ensureMlsTable()
-      .then(() => query<Record<string, unknown>>("SELECT * FROM MlsListing WHERE id = ? AND active = 1", [id]))
+      .then(() => query<Record<string, unknown>>(`SELECT *, ${QUALITY_COLS} FROM MlsListing WHERE id = ? AND active = 1`, [id]))
       .catch(() => []);
     const m = rows[0];
     if (!m) return null;
@@ -95,15 +105,15 @@ export async function getPublicProperty(id: string, lang: Lang = "es"): Promise<
       ? await mlsDescriptionEn(id, description, str(m.descriptionEn), str(m.descriptionEnSource))
       : null;
     return {
-      ...m, title: decodeEntities(m.title as string), description: descriptionEn || description, status: "DISPONIBLE", address: null, country: "Panamá", referencePoint: null, floors: null,
+      ...m, indexable: indexable(m), title: decodeEntities(m.title as string), description: descriptionEn || description, status: "DISPONIBLE", address: null, country: "Panamá", referencePoint: null, floors: null,
       hasPool: 0, hasGym: 0, hasElevator: 0, hasSecurity: 0, hasGenerator: 0, hasFurniture: 0, hasAppliances: 0,
       hasAC: 0, hasBalcony: 0, hasGarden: 0, notes: null, ownerName: null, createdBy: null, videoUrl: null, brochureUrl: null,
       listingAgent: null, listingAgentPhone: null, listingOffice: null, // internal only
       sector: m.sector, city: [m.corregimiento, m.city].filter((x, i, a) => x && a.indexOf(x) === i).join(", ") || m.city,
     };
   }
-  const rows = await query<Record<string, unknown>>("SELECT * FROM Property WHERE id = ?", [id]).catch(() => []);
-  return rows[0] || null;
+  const rows = await query<Record<string, unknown>>(`SELECT *, ${QUALITY_COLS} FROM Property WHERE id = ?`, [id]).catch(() => []);
+  return rows[0] ? { ...rows[0], indexable: indexable(rows[0]) } : null;
 }
 
 export type WithdrawnListing = PortalProperty & { buildingName: string | null };

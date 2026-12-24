@@ -17,7 +17,7 @@ import { getAvailableProperties, getPublicProperty, getWithdrawnListing, similar
 import { isStudio, listingHeading, listingPrice, listingTitle, uniquePlaces } from "@/components/portal/listingTitle";
 import UnavailableListing from "@/components/portal/UnavailableListing";
 import { fmtRange, parseUnitModels } from "@/lib/unitModels";
-import { SITE_URL, TYPES, collectLandings, isIndexableListing, landingPath, pageAlternates, slugify, zoneName, type OpSlug } from "@/components/portal/seo";
+import { SITE_URL, TYPES, collectLandings, landingPath, pageAlternates, slugify, zoneName, type OpSlug } from "@/components/portal/seo";
 
 // Type slug used by the search pages for this property type (apartamentos, casas…).
 const typeSlugOf = (propertyType: string) => Object.entries(TYPES).find(([, v]) => v.types.includes(propertyType))?.[0] || null;
@@ -52,6 +52,7 @@ interface Property {
   mlsId?: string | null;
   corregimiento?: string | null;
   buildingName?: string | null;
+  indexable?: boolean;
 }
 
 interface PublisherAgent {
@@ -91,7 +92,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     title,
     description,
     alternates,
-    robots: isIndexableListing(p) ? undefined : { index: false, follow: true },
+    robots: p.indexable ? undefined : { index: false, follow: true },
     openGraph: {
       title: seoTitle,
       description,

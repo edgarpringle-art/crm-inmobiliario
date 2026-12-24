@@ -91,6 +91,7 @@ export interface PortalProperty {
   developerName?: string | null;
   salePriceMax?: number | null;
   areaMax?: number | null;
+  indexable?: boolean; // see isIndexableListing()
 }
 
 /** Location fields of a listing; `n` = how many listings share it (for compact summaries). */

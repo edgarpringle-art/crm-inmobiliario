@@ -111,7 +111,7 @@ export function collectLandings(props: PortalProperty[], recent?: Set<string>): 
 }
 
 // "PH Solok", "P.H. Lov San Francisco", "en PH Hill Point" → true; "PH con piscina", "en un PH" → false.
-// MLS listings are only indexed when they name their building: those rank for the building's name.
+// MLS listings that name their building are always indexed: they rank for the building's name.
 export const PH_STOP = new Set(["con", "de", "del", "en", "el", "la", "los", "las", "frente", "cerca", "ubicado", "nuevo", "moderno", "amoblado", "a", "al", "y", "para", "sin", "full", "venta", "alquiler", "in", "with", "for", "near", "sale", "rent"]);
 export function isNamedPH(title: string | null | undefined): boolean {
   if (!title) return false;
@@ -123,14 +123,27 @@ export function isNamedPH(title: string | null | undefined): boolean {
   return false;
 }
 
+// MLS listings that already get visits from Google (Search Console, Nov 25 – Dec 22, 2026): stay indexed regardless of quality.
+const MLS_WITH_TRAFFIC = new Set(["mls25446", "mls25912", "mls25133", "mls26131", "mls25645", "mls25618", "mls25661"]);
+const MIN_MLS_PHOTOS = 5;
+const MIN_MLS_DESCRIPTION = 300; // characters
+
+export interface IndexInput {
+  id: string; title: string | null; status?: string | null; sector: string | null; city: string | null;
+  salePrice: number | null; rentPrice: number | null; photoCount: number; descriptionLength: number;
+}
+
 /**
  * Single rule for "may Google index this listing page?", used by the page's robots tag and the sitemap.
- * Own listings: while available. MLS listings are syndicated duplicates, so only those that name their PH
- * (Search Console showed them ranking top-10 for the building's name, 2026-11-23).
+ * Own listings: while available. MLS listings (also published by other brokers): only complete ones — price,
+ * zone, photos and a real description — plus those that name their PH or already get visits.
+ * Decided by Edgar on 2026-12-24 (option B of the SEO report).
  */
-export function isIndexableListing(p: { id: string; title: string | null | undefined; status?: string | null }): boolean {
-  if (/^mls\d+$/.test(p.id)) return isNamedPH(p.title);
-  return !p.status || p.status === "DISPONIBLE";
+export function isIndexableListing(p: IndexInput): boolean {
+  if (!/^mls\d+$/.test(p.id)) return !p.status || p.status === "DISPONIBLE";
+  if (isNamedPH(p.title) || MLS_WITH_TRAFFIC.has(p.id)) return true;
+  return ((p.salePrice ?? 0) > 0 || (p.rentPrice ?? 0) > 0) && !!(p.sector || p.city) &&
+    p.photoCount >= MIN_MLS_PHOTOS && p.descriptionLength >= MIN_MLS_DESCRIPTION;
 }
 
 export interface ZonePrice { slug: string; name: string; count: number; min: number; median: number; perM2: number | null }

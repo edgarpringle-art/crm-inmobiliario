@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { query } from "@/lib/db";
 import { getAvailableProperties } from "@/components/portal/data";
 import { optimizePhoto } from "@/lib/publicProperty";
-import { collectLandings, isIndexableListing, landingPath, pageAlternates } from "@/components/portal/seo";
+import { collectLandings, landingPath, pageAlternates } from "@/components/portal/seo";
 import { recentLandings } from "@/components/portal/landingIndex";
 import { GUIDES } from "@/components/portal/guides";
 
@@ -36,7 +36,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
   // Same rule as the robots tag of the listing page, so the sitemap never lists a noindex URL.
   const listings: MetadataRoute.Sitemap = props
-    .filter((p) => isIndexableListing(p))
+    .filter((p) => p.indexable)
     .map((p) => ({
       url: `/p/${p.id}`,
       lastModified: updated.get(p.id) ? new Date(updated.get(p.id)!) : undefined,
