@@ -14,7 +14,7 @@ export function pageAlternates(path: string, lang: "es" | "en", qs = "") {
     languages: { es: es + qs, en: en + qs, "x-default": es + qs },
   };
 }
-export const MIN_ZONE_LISTINGS = 3; // fewer listings → no zone page (thin content hurts rankings)
+export const MIN_ZONE_LISTINGS = 2; // fewer listings → no zone page (thin content hurts rankings)
 
 export const slugify = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
@@ -82,8 +82,14 @@ export function zoneName(props: PortalProperty[], slug: string): string | null {
   return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
 }
 
+/** Whether Google may index a landing page. `recent`: zone pages still in their grace period (see landingIndex.ts). */
+export function isIndexableLanding(l: Landing, count: number, recent?: Set<string>): boolean {
+  if (!l.zone) return count > 0;
+  return count >= MIN_ZONE_LISTINGS || (count > 0 && !!recent?.has(landingPath(l)));
+}
+
 /** Every landing page worth publishing, with its listing count (used by the sitemap and internal links). */
-export function collectLandings(props: PortalProperty[]): (Landing & { count: number })[] {
+export function collectLandings(props: PortalProperty[], recent?: Set<string>): (Landing & { count: number })[] {
   const counts = new Map<string, number>();
   const bump = (l: Landing) => { const k = landingPath(l); counts.set(k, (counts.get(k) || 0) + 1); };
   for (const p of props) {
@@ -100,7 +106,7 @@ export function collectLandings(props: PortalProperty[]): (Landing & { count: nu
   }
   return [...counts.entries()]
     .map(([path, count]) => ({ ...parseLanding(path.slice(1).split("/"))!, count }))
-    .filter((l) => (l.zone ? l.count >= MIN_ZONE_LISTINGS : l.count > 0))
+    .filter((l) => isIndexableLanding(l, l.count, recent))
     .sort((a, b) => b.count - a.count);
 }
 
@@ -115,4 +121,43 @@ export function isNamedPH(title: string | null | undefined): boolean {
     if (word && /^[\p{Lu}\p{N}]/u.test(word) && !PH_STOP.has(word.toLowerCase())) return true;
   }
   return false;
+}
+
+/**
+ * Single rule for "may Google index this listing page?", used by the page's robots tag and the sitemap.
+ * Own listings: while available. MLS listings are syndicated duplicates, so only those that name their PH
+ * (Search Console showed them ranking top-10 for the building's name, 2026-11-23).
+ */
+export function isIndexableListing(p: { id: string; title: string | null | undefined; status?: string | null }): boolean {
+  if (/^mls\d+$/.test(p.id)) return isNamedPH(p.title);
+  return !p.status || p.status === "DISPONIBLE";
+}
+
+export interface ZonePrice { slug: string; name: string; count: number; min: number; median: number; perM2: number | null }
+
+export function medianOf(values: number[]): number | null {
+  if (!values.length) return null;
+  const v = [...values].sort((a, b) => a - b);
+  const m = v.length >> 1;
+  return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+}
+
+/** Asking prices by zone from the current listings; zones with fewer than `minCount` priced listings are left out. */
+export function zonePrices(list: PortalProperty[], op: OpSlug, minCount = 5): ZonePrice[] {
+  const zones = new Map<string, { price: number; area: number | null }[]>();
+  for (const p of list) {
+    const price = op === "alquiler" ? p.rentPrice : p.salePrice;
+    if (!price || price <= 0 || p.currency === "EUR") continue;
+    for (const z of zonesOf(p)) zones.set(z.slug, [...(zones.get(z.slug) || []), { price, area: p.area && p.area > 0 ? p.area : null }]);
+  }
+  return [...zones.entries()].filter(([, v]) => v.length >= minCount)
+    .map(([slug, v]) => {
+      const perM2 = v.filter((x) => x.area).map((x) => x.price / x.area!);
+      return {
+        slug, name: zoneName(list, slug) || slug, count: v.length,
+        min: Math.min(...v.map((x) => x.price)), median: medianOf(v.map((x) => x.price))!,
+        perM2: perM2.length >= minCount ? medianOf(perM2) : null,
+      };
+    })
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }

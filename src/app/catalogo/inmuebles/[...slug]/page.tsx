@@ -11,9 +11,10 @@ import { tr, type Lang } from "@/components/portal/i18n";
 import { SANS, SERIF, portalHref, type PortalProperty } from "@/components/portal/brand";
 import { IconArrow } from "@/components/portal/icons";
 import {
-  MIN_ZONE_LISTINGS, SITE_URL, TYPES, collectLandings, landingPath, matchesLanding, parseLanding, zoneName, zonesOf,
+  TYPES, SITE_URL, collectLandings, isIndexableLanding, landingPath, matchesLanding, parseLanding, zoneName, zonesOf,
   type Landing, pageAlternates,
 } from "@/components/portal/seo";
+import { recentLandings } from "@/components/portal/landingIndex";
 import { guidesForLanding } from "@/components/portal/guides";
 import { formatCurrency } from "@/lib/constants";
 
@@ -70,7 +71,7 @@ export async function generateMetadata({ params, searchParams }: { params: Param
     title: `${page > 1 ? `${r.title} · ${tr(lang).landing.page(page)}` : tr(lang).landing.metaTitle(r.title, r.list.length, r.from)} | PanamaInmo`,
     description: tr(lang).landing.metaDesc(r.list.length, r.title, r.from),
     alternates: pageAlternates(path, lang, page > 1 ? `?page=${page}` : ""),
-    robots: r.landing.zone && r.list.length < MIN_ZONE_LISTINGS ? { index: false, follow: true } : undefined,
+    robots: isIndexableLanding(r.landing, r.list.length, await recentLandings()) ? undefined : { index: false, follow: true },
     openGraph: { title: r.title, url: `${SITE_URL}${path}`, siteName: "PanamaInmo", type: "website" },
   };
 }

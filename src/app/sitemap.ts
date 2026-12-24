@@ -2,7 +2,8 @@ import type { MetadataRoute } from "next";
 import { query } from "@/lib/db";
 import { getAvailableProperties } from "@/components/portal/data";
 import { optimizePhoto } from "@/lib/publicProperty";
-import { collectLandings, isNamedPH, landingPath, pageAlternates } from "@/components/portal/seo";
+import { collectLandings, isIndexableListing, landingPath, pageAlternates } from "@/components/portal/seo";
+import { recentLandings } from "@/components/portal/landingIndex";
 import { GUIDES } from "@/components/portal/guides";
 
 export const revalidate = 3600; // rebuilt at most once an hour
@@ -27,16 +28,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...GUIDES.map((g) => ({ url: `/guias/${g.slug}`, changeFrequency: "monthly" as const, priority: 0.6 })),
     ...["servicios", "nosotros", "contacto"].map((p) => ({ url: `/${p}`, changeFrequency: "monthly" as const, priority: 0.5 })),
   ];
-  const landings: MetadataRoute.Sitemap = collectLandings(props).map((l) => ({
+  const landings: MetadataRoute.Sitemap = collectLandings(props, await recentLandings()).map((l) => ({
     url: landingPath(l),
     lastModified: now,
     changeFrequency: "daily",
     priority: l.zone ? (l.type ? 0.7 : 0.75) : 0.85,
   }));
-  // Own listings, plus MLS listings that name their PH (they rank for the building's name).
-  // Other MLS inventory is syndicated duplicate content and stays out (noindex on the page too).
+  // Same rule as the robots tag of the listing page, so the sitemap never lists a noindex URL.
   const listings: MetadataRoute.Sitemap = props
-    .filter((p) => p.source === "own" || isNamedPH(p.title))
+    .filter((p) => isIndexableListing(p))
     .map((p) => ({
       url: `/p/${p.id}`,
       lastModified: updated.get(p.id) ? new Date(updated.get(p.id)!) : undefined,
