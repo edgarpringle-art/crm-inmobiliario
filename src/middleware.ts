@@ -71,6 +71,8 @@ export async function middleware(request: NextRequest) {
       url.pathname = "/propiedades";
       return NextResponse.redirect(url, 301);
     }
+    // Google once picked up the price suffix ("/mes", "/mo") as links: they are not pages, so answer 404.
+    if (pathname === "/mes" || pathname === "/mo") return serve("/catalogo/no-existe");
     // Search landing pages: /venta, /alquiler/casas/boquete … (files in /catalogo/inmuebles/[...slug])
     if (/^\/(venta|alquiler)(\/|$)/.test(pathname)) return serve(`/catalogo/inmuebles${pathname}`);
     if (pathname === "/" || pathname === "" || PORTAL_PAGES.includes(pathname) || pathname.startsWith("/guias/")) {
