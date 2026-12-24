@@ -7,6 +7,7 @@ import { parsePhotos, type PortalProperty } from "./brand";
 import { decodeEntities } from "@/lib/publicProperty";
 import { mlsDescriptionEn } from "@/lib/mls/translate";
 import type { Lang } from "./i18n";
+import { MIN_ZONE_LISTINGS, TYPES, matchesLanding, zonesOf, type Landing, type OpSlug } from "./seo";
 
 const str = (v: unknown) => (v == null ? null : String(v));
 const num = (v: unknown) => (v == null ? null : Number(v));
@@ -105,15 +106,41 @@ export async function getPublicProperty(id: string, lang: Lang = "es"): Promise<
   return rows[0] || null;
 }
 
+export type WithdrawnListing = PortalProperty & { buildingName: string | null };
+const WITHDRAWN_DAYS = 90;
+
 /**
- * Category of an MLS listing that is no longer available (sold / pulled from ACOBIR).
- * Used to 301-redirect its dead /p/ URL to the matching search page instead of serving a 404.
+ * An MLS listing that was sold or pulled from ACOBIR in the last 90 days. Its page stays up saying so,
+ * with similar listings; after that the URL answers 404.
  */
-export async function getMlsCategory(id: string): Promise<{ operationType: string; propertyType: string } | null> {
+export async function getWithdrawnListing(id: string): Promise<WithdrawnListing | null> {
   if (!/^mls\d+$/.test(id)) return null;
   const rows = await ensureMlsTable()
-    .then(() => query<Record<string, unknown>>("SELECT operationType, propertyType FROM MlsListing WHERE id = ?", [id]))
+    .then(() => query<Record<string, unknown>>("SELECT * FROM MlsListing WHERE id = ? AND active = 0", [id]))
     .catch(() => []);
   const m = rows[0];
-  return m ? { operationType: String(m.operationType), propertyType: String(m.propertyType) } : null;
+  // updatedAt is stamped when the sync hides a listing, and hidden listings are not refreshed again.
+  if (!m || Date.now() - Date.parse(String(m.updatedAt)) > WITHDRAWN_DAYS * 86_400_000) return null;
+  return { ...toPortal(m, "mls"), buildingName: str(m.buildingName) };
+}
+
+/** Available listings of the same operation and type, in the narrowest shared zone that has enough of them. */
+export async function similarListings(p: PortalProperty, count = 6): Promise<{ list: PortalProperty[]; landing: Landing }> {
+  const op: OpSlug = p.operationType === "ALQUILER" ? "alquiler" : "venta";
+  const type = Object.entries(TYPES).find(([, v]) => v.types.includes(p.propertyType))?.[0] || null;
+  const price = (x: PortalProperty) => (op === "alquiler" ? x.rentPrice : x.salePrice) || 0;
+  const all = await getAvailableProperties();
+  const near = (l: Landing) => all.filter((x) => matchesLanding(x, l))
+    .sort((a, b) => Math.abs(price(a) - price(p)) - Math.abs(price(b) - price(p)));
+  const base: Landing = { op, type, zone: null };
+  const list: PortalProperty[] = [];
+  let landing: Landing | null = null;
+  for (const z of zonesOf(p)) {
+    const l = { ...base, zone: z.slug };
+    const found = near(l);
+    if (!landing && found.length >= MIN_ZONE_LISTINGS) landing = l;
+    for (const x of found) if (list.length < count && !list.some((y) => y.id === x.id)) list.push(x);
+  }
+  // Nothing in the area: closest in price anywhere, so the visitor still has somewhere to go.
+  return { list: list.length ? list : near(base).slice(0, 3), landing: landing || base };
 }

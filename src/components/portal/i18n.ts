@@ -15,7 +15,7 @@ const es = {
     apartments: "Apartamentos", houses: "Casas", company: "Empresa", contact: "Contacto", rights: "Todos los derechos reservados.",
   },
   common: {
-    sale: "Venta", rent: "Alquiler", perMonth: "/mes", viewListing: "Ver ficha", whatsappAria: "Contactar por WhatsApp",
+    sale: "Venta", rent: "Alquiler", perMonth: " / mes", viewListing: "Ver ficha", whatsappAria: "Contactar por WhatsApp",
     beds: "hab", baths: "baños", property: "Propiedad", newProject: "Proyecto Nuevo", developer: "Promotora", delivery: "Entrega", from: "Desde", upTo: "Hasta", models: "Modelos", model: "Modelo", priceCol: "Precio",
     available: (n: number) => `${n} disponible${n !== 1 ? "s" : ""}`,
     waProperty: (title: string, loc: string, url: string) => `Hola, me interesa la propiedad: ${title}${loc ? ` en ${loc}` : ""}\n${url}`,
@@ -95,6 +95,11 @@ const es = {
     heroSub: "Preventa y proyectos de promotora en Panamá. Reserva en etapas tempranas con respaldo legal en cada paso.",
     emptyTitle: "Pronto publicaremos proyectos", emptyText: "Cuéntanos qué buscas y te avisamos de nuevos lanzamientos.",
     waMsg: "Hola PanamaInmo, me interesan los proyectos nuevos en preventa.",
+  },
+  unavailable: {
+    badge: "Ya no está disponible", similar: "Propiedades similares",
+    text: "Esta propiedad se vendió, se alquiló o fue retirada del mercado. Mira opciones parecidas o cuéntanos qué buscas y te ayudamos a encontrarla.",
+    wa: "Buscar algo similar", waMsg: (h: string) => `Hola PanamaInmo, vi que ya no está disponible "${h}". ¿Tienen algo similar?`,
   },
   detail: {
     askInfo: "Pedir info", studio: "Estudio", layout: "distribución",
@@ -229,7 +234,7 @@ const es = {
     count: (n: number): string => `${n} búsqueda${n !== 1 ? "s" : ""} activa${n !== 1 ? "s" : ""}`,
     op: { COMPRA: "Compra", ALQUILER: "Alquiler", COMPRA_Y_ALQUILER: "Compra o alquiler" } as Record<string, string>,
     anyType: "Propiedad", anyZone: "Zona flexible",
-    upTo: (v: string): string => `Hasta ${v}`, from: (v: string): string => `Desde ${v}`, perMonth: "/mes",
+    upTo: (v: string): string => `Hasta ${v}`, from: (v: string): string => `Desde ${v}`, perMonth: " / mes",
     beds: (n: number): string => `${n}+ rec.`, baths: (n: number): string => `${n}+ baños`,
     published: (d: string): string => `Publicada ${d}`,
     wa: "Tengo una propiedad", form: "Enviar por formulario",
@@ -321,7 +326,7 @@ const en: typeof es = {
     apartments: "Apartments", houses: "Houses", company: "Company", contact: "Contact", rights: "All rights reserved.",
   },
   common: {
-    sale: "Sale", rent: "Rent", perMonth: "/mo", viewListing: "View listing", whatsappAria: "Contact on WhatsApp",
+    sale: "Sale", rent: "Rent", perMonth: " / mo", viewListing: "View listing", whatsappAria: "Contact on WhatsApp",
     beds: "bd", baths: "ba", property: "Property", newProject: "New Development", developer: "Developer", delivery: "Delivery", from: "From", upTo: "Up to", models: "Models", model: "Model", priceCol: "Price",
     available: (n: number) => `${n} available`,
     waProperty: (title: string, loc: string, url: string) => `Hi, I'm interested in this property: ${title}${loc ? ` in ${loc}` : ""}\n${url}`,
@@ -401,6 +406,11 @@ const en: typeof es = {
     heroSub: "Pre-sale and developer projects in Panama. Reserve at early stages with legal backing every step of the way.",
     emptyTitle: "Projects coming soon", emptyText: "Tell us what you're looking for and we'll let you know about new launches.",
     waMsg: "Hi PanamaInmo, I'm interested in new pre-sale developments.",
+  },
+  unavailable: {
+    badge: "No longer available", similar: "Similar properties",
+    text: "This property was sold, rented or taken off the market. See similar options, or tell us what you are looking for and we will help you find it.",
+    wa: "Find something similar", waMsg: (h: string) => `Hi PanamaInmo, I saw that "${h}" is no longer available. Do you have something similar?`,
   },
   detail: {
     askInfo: "Ask for info", studio: "Studio", layout: "layout",
@@ -535,7 +545,7 @@ const en: typeof es = {
     count: (n: number): string => `${n} active search${n !== 1 ? "es" : ""}`,
     op: { COMPRA: "Buy", ALQUILER: "Rent", COMPRA_Y_ALQUILER: "Buy or rent" } as Record<string, string>,
     anyType: "Property", anyZone: "Flexible area",
-    upTo: (v: string): string => `Up to ${v}`, from: (v: string): string => `From ${v}`, perMonth: "/mo",
+    upTo: (v: string): string => `Up to ${v}`, from: (v: string): string => `From ${v}`, perMonth: " / mo",
     beds: (n: number): string => `${n}+ bed`, baths: (n: number): string => `${n}+ bath`,
     published: (d: string): string => `Posted ${d}`,
     wa: "I have a property", form: "Send via form",

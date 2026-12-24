@@ -1,4 +1,4 @@
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { query } from "@/lib/db";
 import { formatCurrency } from "@/lib/constants";
 import type { Metadata } from "next";
@@ -13,10 +13,11 @@ import { optimizePhoto, youtubeEmbedUrl } from "@/lib/publicProperty";
 import { BROKER, portalHref } from "@/components/portal/brand";
 import { getLang } from "@/components/portal/portalHost";
 import { tr } from "@/components/portal/i18n";
-import { getAvailableProperties, getMlsCategory, getPublicProperty } from "@/components/portal/data";
+import { getAvailableProperties, getPublicProperty, getWithdrawnListing, similarListings } from "@/components/portal/data";
 import { isStudio, listingHeading, listingPrice, listingTitle, uniquePlaces } from "@/components/portal/listingTitle";
+import UnavailableListing from "@/components/portal/UnavailableListing";
 import { fmtRange, parseUnitModels } from "@/lib/unitModels";
-import { SITE_URL, TYPES, collectLandings, isIndexableListing, landingPath, pageAlternates, slugify, type OpSlug } from "@/components/portal/seo";
+import { SITE_URL, TYPES, collectLandings, isIndexableListing, landingPath, pageAlternates, slugify, zoneName, type OpSlug } from "@/components/portal/seo";
 
 // Type slug used by the search pages for this property type (apartamentos, casas…).
 const typeSlugOf = (propertyType: string) => Object.entries(TYPES).find(([, v]) => v.types.includes(propertyType))?.[0] || null;
@@ -65,7 +66,14 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const lang = await getLang();
   const t = tr(lang);
   const p = (await getPublicProperty(id, lang)) as unknown as Property | null;
-  if (!p) return { title: t.detail.notFound };
+  if (!p) {
+    const gone = await getWithdrawnListing(id);
+    if (!gone) return { title: t.detail.notFound };
+    return {
+      title: `${listingHeading(gone, lang, t.types)} · ${t.unavailable.badge}`, description: t.unavailable.text,
+      alternates: pageAlternates(`/p/${id}`, lang), robots: { index: false, follow: true },
+    };
+  }
   const loc = uniquePlaces([p.sector, p.city]).slice(0, 2).join(", ");
   const op = p.operationType === "ALQUILER" ? t.detail.forRent : p.operationType === "VENTA" ? t.detail.forSale : `${t.detail.forSale} / ${t.detail.forRent}`;
   const studio = isStudio(p);
@@ -114,12 +122,13 @@ export default async function PublicPropertyPage({ params }: { params: Promise<{
   const t = tr(lang);
   const p = (await getPublicProperty(id, lang)) as unknown as Property | null;
   if (!p) {
-    // Sold / pulled MLS listing: 301 to its category instead of a dead 404 (keeps the SEO signal).
-    const cat = await getMlsCategory(id);
-    if (cat) {
-      const op = cat.operationType === "ALQUILER" ? "alquiler" : "venta";
-      const tslug = typeSlugOf(cat.propertyType);
-      permanentRedirect(portalHref(`/${op}${tslug ? `/${tslug}` : ""}`, portal, lang));
+    // Sold / pulled MLS listing: keep the page, say it is gone and show similar ones (404 after 90 days).
+    const gone = await getWithdrawnListing(id);
+    if (gone) {
+      const { list, landing } = await similarListings(gone);
+      const zone = landing.zone ? zoneName(list, landing.zone) : null;
+      const label = t.landing.title(landing.type ? TYPES[landing.type][lang] : null, landing.op, zone);
+      return <UnavailableListing heading={listingHeading(gone, lang, t.types)} similar={list} more={{ path: landingPath(landing), label }} lang={lang} portal={portal} />;
     }
     notFound();
   }
