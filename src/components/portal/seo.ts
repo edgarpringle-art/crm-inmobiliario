@@ -112,7 +112,7 @@ export function collectLandings(props: PortalProperty[], recent?: Set<string>): 
 
 // "PH Solok", "P.H. Lov San Francisco", "en PH Hill Point" → true; "PH con piscina", "en un PH" → false.
 // MLS listings are only indexed when they name their building: those rank for the building's name.
-const PH_STOP = new Set(["con", "de", "del", "en", "el", "la", "los", "las", "frente", "cerca", "ubicado", "nuevo", "moderno", "amoblado", "a", "al", "y", "para", "sin", "full", "venta", "alquiler", "in", "with", "for", "near", "sale", "rent"]);
+export const PH_STOP = new Set(["con", "de", "del", "en", "el", "la", "los", "las", "frente", "cerca", "ubicado", "nuevo", "moderno", "amoblado", "a", "al", "y", "para", "sin", "full", "venta", "alquiler", "in", "with", "for", "near", "sale", "rent"]);
 export function isNamedPH(title: string | null | undefined): boolean {
   if (!title) return false;
   const re = /(?:^|[^\p{L}])[Pp]\.?\s?[Hh]\.?\s+["“']?(\S+)/gu;

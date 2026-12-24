@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t.metaTitle, description: t.metaDesc,
     alternates: pageAlternates("/", lang),
-    openGraph: { title: t.metaTitle, description: t.metaDesc, url: SITE_URL, siteName: "PanamaInmo", type: "website", images: [{ url: `${SITE_URL}/brand/panamainmo-logo.png` }] },
+    openGraph: { title: t.metaTitle, description: t.metaDesc, url: pageAlternates("/", lang).canonical, siteName: "PanamaInmo", type: "website", images: [{ url: `${SITE_URL}/brand/panamainmo-logo.png` }] },
   };
 }
 

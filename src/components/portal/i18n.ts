@@ -97,7 +97,7 @@ const es = {
     waMsg: "Hola PanamaInmo, me interesan los proyectos nuevos en preventa.",
   },
   detail: {
-    askInfo: "Pedir info",
+    askInfo: "Pedir info", studio: "Estudio", layout: "distribución",
     notFound: "Propiedad no encontrada", back: "Volver a propiedades", forSale: "En Venta", forRent: "En Alquiler",
     specs: "Características", area: "m² área", land: "m² terreno", beds: "habitaciones", baths: "baños",
     parking: "parqueos", levels: "niveles", year: "año const.", description: "Descripción", amenities: "Amenidades",
@@ -403,7 +403,7 @@ const en: typeof es = {
     waMsg: "Hi PanamaInmo, I'm interested in new pre-sale developments.",
   },
   detail: {
-    askInfo: "Ask for info",
+    askInfo: "Ask for info", studio: "Studio", layout: "layout",
     notFound: "Property not found", back: "Back to properties", forSale: "For Sale", forRent: "For Rent",
     specs: "Features", area: "m² built", land: "m² lot", beds: "bedrooms", baths: "bathrooms",
     parking: "parking", levels: "floors", year: "year built", description: "Description", amenities: "Amenities",

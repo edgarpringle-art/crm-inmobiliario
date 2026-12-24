@@ -69,12 +69,13 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   if (!r) return { title: tr(lang).detail.notFound };
   const page = Number((await searchParams).page) || 1;
   const path = landingPath(r.landing);
+  const alternates = pageAlternates(path, lang, page > 1 ? `?page=${page}` : "");
   return {
     title: `${page > 1 ? `${r.title} · ${tr(lang).landing.page(page)}` : tr(lang).landing.metaTitle(r.title, r.list.length, r.from)} | PanamaInmo`,
     description: tr(lang).landing.metaDesc(r.list.length, r.title, r.from),
-    alternates: pageAlternates(path, lang, page > 1 ? `?page=${page}` : ""),
+    alternates,
     robots: isIndexableLanding(r.landing, r.list.length, await recentLandings()) ? undefined : { index: false, follow: true },
-    openGraph: { title: r.title, url: `${SITE_URL}${path}`, siteName: "PanamaInmo", type: "website" },
+    openGraph: { title: r.title, url: alternates.canonical, siteName: "PanamaInmo", type: "website" },
   };
 }
 

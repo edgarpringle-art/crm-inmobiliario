@@ -14,6 +14,7 @@ import { BROKER, portalHref } from "@/components/portal/brand";
 import { getLang } from "@/components/portal/portalHost";
 import { tr } from "@/components/portal/i18n";
 import { getAvailableProperties, getMlsCategory, getPublicProperty } from "@/components/portal/data";
+import { isStudio, listingHeading, listingPrice, listingTitle, uniquePlaces } from "@/components/portal/listingTitle";
 import { fmtRange, parseUnitModels } from "@/lib/unitModels";
 import { SITE_URL, TYPES, collectLandings, isIndexableListing, landingPath, pageAlternates, slugify, type OpSlug } from "@/components/portal/seo";
 
@@ -49,6 +50,7 @@ interface Property {
   noMortgage?: number | null;
   mlsId?: string | null;
   corregimiento?: string | null;
+  buildingName?: string | null;
 }
 
 interface PublisherAgent {
@@ -64,36 +66,28 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const t = tr(lang);
   const p = (await getPublicProperty(id, lang)) as unknown as Property | null;
   if (!p) return { title: t.detail.notFound };
-  const loc = [p.sector, p.city].filter((x, i, a): x is string => !!x && a.indexOf(x) === i).join(", ");
-  const price = p.salePrice ? (p.salePriceMax && p.salePriceMax > p.salePrice ? `${t.common.from} ${formatCurrency(p.salePrice, p.currency)}` : formatCurrency(p.salePrice, p.currency)) : p.rentPrice ? `${formatCurrency(p.rentPrice, p.currency)}${t.common.perMonth}` : "";
+  const loc = uniquePlaces([p.sector, p.city]).slice(0, 2).join(", ");
   const op = p.operationType === "ALQUILER" ? t.detail.forRent : p.operationType === "VENTA" ? t.detail.forSale : `${t.detail.forSale} / ${t.detail.forRent}`;
-  const specs = [p.bedrooms != null && `${p.bedrooms} ${t.detail.beds}`, p.area != null && `${fmtRange(p.area, p.areaMax)} m²`].filter(Boolean).join(", ");
+  const studio = isStudio(p);
+  const specs = [p.bedrooms ? `${p.bedrooms} ${t.detail.beds}` : "", p.area ? `${fmtRange(p.area, p.areaMax)} m²` : ""].filter(Boolean).join(", ");
   let firstPhoto: string | undefined;
   if (p.photos) { try { const arr = JSON.parse(p.photos); firstPhoto = arr[0]; } catch { /* ignore */ } }
-  const description = [`${t.types[p.propertyType] || t.common.property} ${op.toLowerCase()}${loc ? ` · ${loc}` : ""}`, price, specs, snippet(p.description, 110)]
+  const typeName = studio ? t.detail.studio : t.types[p.propertyType] || t.common.property;
+  const description = [`${typeName} ${op.toLowerCase()}${loc ? ` · ${loc}` : ""}`, listingPrice(p, lang), specs, snippet(p.description, 110)]
     .filter(Boolean).join(" · ");
-  const noIndex = !isIndexableListing(p);
-  // Search snippet: title + operation + price (+ place if it still fits). GSC showed PH pages
-  // ranking top-10 with 0% CTR — the result must state what it is, for sale/rent and the price.
-  let seoTitle = p.title;
-  const titleHasOp = /venta|alquiler|vende|alquila|rent|sale/i.test(p.title);
-  const opPart = titleHasOp ? "" : op;
-  const placePart = loc && !(p.sector && p.title.toLowerCase().includes(p.sector.toLowerCase())) ? loc : "";
-  for (const part of [opPart, price, placePart]) {
-    const clean = part ? part.replace(/\.00\b/g, "") : "";
-    if (clean && `${seoTitle} · ${clean}`.length <= 65) seoTitle += ` · ${clean}`;
-  }
+  const seoTitle = listingTitle(p, lang, t.types);
   // Keep the brand only when it still fits a ~60-char title Google won't truncate.
   const title = seoTitle.length <= 48 ? `${seoTitle} | PanamaInmo` : seoTitle;
+  const alternates = pageAlternates(`/p/${p.id}`, lang);
   return {
     title,
     description,
-    alternates: pageAlternates(`/p/${p.id}`, lang),
-    robots: noIndex ? { index: false, follow: true } : undefined,
+    alternates,
+    robots: isIndexableListing(p) ? undefined : { index: false, follow: true },
     openGraph: {
-      title: p.title,
+      title: seoTitle,
       description,
-      url: `${SITE_URL}/p/${p.id}`,
+      url: alternates.canonical,
       siteName: "PanamaInmo",
       type: "website",
       images: firstPhoto ? [{ url: optimizePhoto(firstPhoto, 1200) }] : undefined,
@@ -142,8 +136,7 @@ export default async function PublicPropertyPage({ params }: { params: Promise<{
 
   const activeAmenities = Object.entries(t.amenities).filter(([k]) => (p as unknown as Record<string, unknown>)[k]);
   // Barrio, corregimiento, distrito, provincia — without repeating a name (e.g. "Chame, Chame")
-  const loc = [p.sector, p.mlsId ? null : p.corregimiento, p.city, p.state]
-    .filter((x, i, a): x is string => !!x && a.findIndex((y) => y?.toLowerCase() === x.toLowerCase()) === i).join(", ");
+  const loc = uniquePlaces([p.sector, p.mlsId ? null : p.corregimiento, p.city, p.state]).join(", ");
   let photos: string[] = [];
   if (p.photos) { try { photos = (JSON.parse(p.photos) as string[]).map((u) => optimizePhoto(u)); } catch { /* ignore */ } }
   let features: string[] = [];
@@ -245,7 +238,7 @@ export default async function PublicPropertyPage({ params }: { params: Promise<{
             </div>
 
             <h1 className="text-3xl sm:text-4xl font-medium text-[#1E1A15] leading-tight mb-3" style={{ fontFamily: "'Cinzel', serif", letterSpacing: "0.01em" }}>
-              {p.title}
+              {lang === "en" ? listingHeading(p, lang, t.types) : p.title}
             </h1>
 
             {fullAddress && (
@@ -270,7 +263,7 @@ export default async function PublicPropertyPage({ params }: { params: Promise<{
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
                 {p.area != null && <SpecItem value={fmtRange(p.area, p.areaMax)} unit={t.detail.area} />}
                 {p.landArea != null && <SpecItem value={p.landArea} unit={t.detail.land} />}
-                {p.bedrooms != null && <SpecItem value={p.bedrooms} unit={t.detail.beds} />}
+                {isStudio(p) ? <SpecItem value={t.detail.studio} unit={t.detail.layout} /> : p.bedrooms ? <SpecItem value={p.bedrooms} unit={t.detail.beds} /> : null}
                 {p.bathrooms != null && <SpecItem value={p.bathrooms} unit={t.detail.baths} />}
                 {p.parkingSpots != null && <SpecItem value={p.parkingSpots} unit={t.detail.parking} />}
                 {p.floors != null && <SpecItem value={p.floors} unit={t.detail.levels} />}
