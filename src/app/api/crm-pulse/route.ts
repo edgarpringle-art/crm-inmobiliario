@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { ensureVisitaTable, todayPanama } from "@/lib/visitas";
-import { getClosingContacts } from "@/lib/closingContacts";
-import { waPhone } from "@/lib/phone";
+import { getPendingData } from "@/lib/pendingData";
 import { getAlerts } from "@/lib/webAlerts";
 
 // Small status feed polled by the CRM sidebar: web leads waiting for contact, web alerts with
@@ -40,15 +39,15 @@ export async function GET() {
     mine ? [todayPanama(), todayPanama(1), me.username] : [todayPanama(), todayPanama(1)]
   ).catch(() => [{ today: 0, tomorrow: 0 }]);
 
-  // Clients and owners of closed deals with no usable phone number
-  const { contacts } = await getClosingContacts(me).catch(() => ({ contacts: [] }));
+  // People and closed deals with missing data
+  const pending = await getPendingData(me).catch(() => ({ contacts: [], deals: [] }));
 
   return NextResponse.json({
     leads: leads.length,
     overdue: overdue.map((l) => ({ id: l.id, title: l.title, createdAt: l.createdAt, clientId: l.clientId })),
     newestLead: leads.length ? leads[leads.length - 1].createdAt : null,
     alertsNew: alertsCache.n,
-    missingPhones: contacts.filter((c) => !waPhone(c.phone)).length,
+    pendingData: pending.contacts.length + pending.deals.length,
     visitsToday: Number(visits?.today || 0),
     visitsTomorrowPending: Number(visits?.tomorrow || 0),
   });

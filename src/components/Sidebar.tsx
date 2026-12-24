@@ -26,7 +26,7 @@ type Role = "broker" | "admin" | "agent";
 
 interface Pulse {
   leads: number; overdue: { id: string; title: string; createdAt: string; clientId: string | null }[];
-  newestLead: string | null; alertsNew: number; visitsToday: number; visitsTomorrowPending: number; missingPhones: number;
+  newestLead: string | null; alertsNew: number; visitsToday: number; visitsTomorrowPending: number; pendingData: number;
 }
 
 interface NavItem {
@@ -35,14 +35,14 @@ interface NavItem {
   icon: typeof HiHome;
   description: string;
   visibleFor: Role[];
-  badge?: "leads" | "alerts" | "visits" | "phones";
+  badge?: "leads" | "alerts" | "visits" | "pending";
 }
 
 const ALL_NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Dashboard", icon: HiHome, description: "Resumen general", visibleFor: ["broker", "admin", "agent"] },
   { href: "/clientes", label: "Clientes", icon: HiUsers, description: "Embudo de clientes", visibleFor: ["broker", "admin", "agent"] },
   { href: "/propiedades", label: "Propiedades", icon: HiOfficeBuilding, description: "Nuestras y de la red MLS", visibleFor: ["broker", "admin", "agent"] },
-  { href: "/negocios", label: "Negocios", icon: HiBriefcase, description: "Ventas y alquileres", visibleFor: ["broker", "admin", "agent"], badge: "phones" },
+  { href: "/negocios", label: "Negocios", icon: HiBriefcase, description: "Ventas y alquileres", visibleFor: ["broker", "admin", "agent"], badge: "pending" },
   { href: "/tareas", label: "Tareas", icon: HiClipboardCheck, description: "Seguimientos y recordatorios", visibleFor: ["broker", "admin", "agent"], badge: "leads" },
   { href: "/visitas", label: "Visitas", icon: HiCalendar, description: "Agenda de visitas a propiedades", visibleFor: ["broker", "admin", "agent"], badge: "visits" },
   { href: "/alertas-web", label: "Alertas Web", icon: HiBell, description: "Avisos de búsqueda desde la web", visibleFor: ["broker", "admin", "agent"], badge: "alerts" },
@@ -109,7 +109,7 @@ export default function Sidebar() {
     return () => { clearInterval(id); window.removeEventListener("crm-pulse", load); };
   }, []);
   const badgeOf = (b?: NavItem["badge"]) =>
-    !pulse || !b ? 0 : b === "leads" ? pulse.leads : b === "alerts" ? pulse.alertsNew : b === "phones" ? pulse.missingPhones : pulse.visitsToday;
+    !pulse || !b ? 0 : b === "leads" ? pulse.leads : b === "alerts" ? pulse.alertsNew : b === "pending" ? pulse.pendingData : pulse.visitsToday;
 
   const role: Role = crmUser?.role ?? "agent";
   const navItems = ALL_NAV_ITEMS.filter((item) => item.visibleFor.includes(role));

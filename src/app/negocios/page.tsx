@@ -10,7 +10,7 @@ import {
   DEAL_TYPES, DEAL_STATUSES,
   formatCurrency, formatDate, getLabel, getStatusColor,
 } from "@/lib/constants";
-import { HiBriefcase, HiCheckCircle, HiClock, HiStar, HiViewList, HiViewBoards } from "react-icons/hi";
+import { HiBriefcase, HiCheckCircle, HiClock, HiClipboardList, HiViewList, HiViewBoards } from "react-icons/hi";
 
 interface CommissionPayment { id: string; label: string; amount: number; date: string | null; paid: boolean; }
 
@@ -59,9 +59,9 @@ export default function NegociosPage() {
   return (
     <div>
       <PageHeader title="Negocios" subtitle={`${deals.length} registros`}>
-        <Link href="/negocios/resenas" aria-label="Pedir reseñas" title="Pedir reseñas" className="flex items-center gap-2 bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 px-4 py-2.5 rounded-xl font-medium transition-all">
-          <HiStar className="w-4 h-4 text-amber-500" />
-          <span className="hidden sm:inline">Pedir reseñas</span>
+        <Link href="/negocios/pendientes" aria-label="Datos por completar" title="Datos por completar" className="flex items-center gap-2 bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 px-4 py-2.5 rounded-xl font-medium transition-all">
+          <HiClipboardList className="w-4 h-4 text-amber-500" />
+          <span className="hidden sm:inline">Datos por completar</span>
         </Link>
         <Link href="/negocios/nuevo" className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 px-5 py-2.5 rounded-xl font-medium transition-all shadow-sm shadow-blue-200">
           <HiBriefcase className="w-4 h-4" />

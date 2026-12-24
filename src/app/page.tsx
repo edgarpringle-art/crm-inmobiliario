@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
 import StatusBadge from "@/components/StatusBadge";
-import MissingPhones from "@/components/MissingPhones";
+import PendingData from "@/components/PendingData";
 import BirthdayReminders, { type BirthdayClient } from "@/components/BirthdayReminders";
 import {
   formatCurrency,
@@ -214,7 +214,7 @@ export default function DashboardPage() {
       </div>
 
       <BirthdayReminders birthdays={data.birthdays || []} />
-      <MissingPhones />
+      <PendingData />
 
       {/* Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8">
