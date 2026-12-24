@@ -25,7 +25,7 @@ function Card({ review: r, lang }: { review: ReviewCard; lang: Lang }) {
         {[1, 2, 3, 4, 5].map((n) => <Star key={n} on={n <= r.stars} />)}
       </div>
       <div className="mt-4 flex-1">
-        <blockquote className={`text-[15px] text-[#4A4238] leading-relaxed ${long && !open ? "line-clamp-5" : ""}`}>“{r.text}”</blockquote>
+        <blockquote className={`text-[15px] text-[#4A4238] leading-relaxed whitespace-pre-line ${!long ? "" : open ? "max-h-72 overflow-y-auto pr-2" : "line-clamp-5"}`} tabIndex={long && open ? 0 : undefined}>“{r.text}”</blockquote>
         {long && (
           <button onClick={() => setOpen(!open)} aria-expanded={open} className="mt-1 py-1 text-sm font-semibold text-[#7A5D32] hover:text-[#1E1A15]">
             {open ? t.less : t.more}
