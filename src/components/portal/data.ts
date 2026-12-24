@@ -19,7 +19,7 @@ function toPortal(r: Record<string, unknown>, source: "own" | "mls"): PortalProp
     id: String(r.id), title: decodeEntities(String(r.title)) || "", propertyType: String(r.propertyType), operationType: String(r.operationType),
     sector: str(r.sector), city: str(r.city), state: str(r.state),
     salePrice: num(r.salePrice), rentPrice: num(r.rentPrice), currency: String(r.currency || "USD"),
-    area: num(r.area ?? r.landArea), bedrooms: num(r.bedrooms), bathrooms: num(r.bathrooms), parkingSpots: num(r.parkingSpots),
+    area: num(r.propertyType === "TERRENO" ? r.landArea ?? r.area : r.area ?? r.landArea), bedrooms: num(r.bedrooms), bathrooms: num(r.bathrooms), parkingSpots: num(r.parkingSpots),
     corregimiento: str(r.corregimiento),
     photos: photos.slice(0, 1), photoCount: r.photoCount != null ? Number(r.photoCount) : photos.length, source,
     isNewProject: source === "own" ? !!r.isNewProject : false,
@@ -40,7 +40,7 @@ function shuffle<T>(arr: T[]): T[] {
 // Server-only: own available properties and the MLS ACOBIR inventory.
 // Cached for an hour (and refreshed on CRM edits via the tag): search engines crawl thousands of
 // public pages and each one needs this list, so reading ~1,300 rows per visit burned the CPU quota.
-const loadAvailableCached = unstable_cache(() => loadAvailable(true), ["portal-available-properties-v1"], {
+const loadAvailableCached = unstable_cache(() => loadAvailable(true), ["portal-available-properties-v2"], {
   revalidate: 3600,
   tags: [PORTAL_PROPERTIES_TAG],
 });
@@ -64,7 +64,7 @@ async function loadAvailable(strict: boolean): Promise<PortalProperty[]> {
   await ensureColumn("Property", "areaMax", "REAL").catch(() => {});
   const own = await query<Record<string, unknown>>(
     `SELECT id, title, propertyType, operationType, sector, corregimiento, city, state,
-            salePrice, rentPrice, currency, area, bedrooms, bathrooms, parkingSpots,
+            salePrice, rentPrice, currency, area, landArea, bedrooms, bathrooms, parkingSpots,
             isNewProject, developerName, salePriceMax, areaMax,
             CASE WHEN json_valid(photos) THEN json_extract(photos, '$[0]') END AS cover,
             CASE WHEN json_valid(photos) THEN json_array_length(photos) ELSE 0 END AS photoCount

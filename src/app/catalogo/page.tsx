@@ -247,6 +247,13 @@ export default async function CatalogoHome() {
                 </details>
               ))}
             </div>
+            <p className="mt-6 text-center text-sm text-[#4A4238] flex flex-wrap justify-center gap-x-6 gap-y-2">
+              {["terrenos", "casas", "apartamentos"].filter((type) => landings.some((l) => l.op === "venta" && l.type === type && !l.zone)).map((type) => (
+                <Link key={type} href={h(`/venta/${type}`)} className="underline decoration-[#D9BE8F] underline-offset-4 hover:text-[#8A6A3A]">
+                  {t.landing.title(TYPES[type][lang], "venta", null)}
+                </Link>
+              ))}
+            </p>
           </div>
         </section>
       )}

@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import PortalHeader from "@/components/portal/PortalHeader";
 import PortalFooter from "@/components/portal/PortalFooter";
 import PropertyCard from "@/components/portal/PropertyCard";
+import ZonePrices from "@/components/portal/ZonePrices";
+import LandExtras from "@/components/portal/LandExtras";
 import AlertForm from "@/components/portal/AlertForm";
 import { getAvailableProperties } from "@/components/portal/data";
 import { getLang, isPortalRequest } from "@/components/portal/portalHost";
@@ -219,6 +221,11 @@ export default async function LandingPage({ params, searchParams }: { params: Pa
                 ))}
               </dl>
             </div>
+          )}
+
+          {landing.type && !landing.zone && <ZonePrices list={list} landing={landing} what={what} lang={lang} portal={portal} />}
+          {landing.op === "venta" && landing.type === "terrenos" && !landing.zone && (
+            <LandExtras list={list} zones={zones.map((z) => ({ ...z, name: zoneName(all, z.zone!) || titleCase(z.zone!) }))} lang={lang} portal={portal} />
           )}
 
           <div className="mt-12">

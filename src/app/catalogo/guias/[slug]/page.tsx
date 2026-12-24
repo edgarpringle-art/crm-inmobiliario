@@ -7,7 +7,8 @@ import PortalHeader from "@/components/portal/PortalHeader";
 import PortalFooter from "@/components/portal/PortalFooter";
 import { SANS, SERIF, portalHref, waLink } from "@/components/portal/brand";
 import { IconBack, IconCheck, IconWA } from "@/components/portal/icons";
-import { SITE_URL, pageAlternates } from "@/components/portal/seo";
+import { SITE_URL, collectLandings, landingPath, pageAlternates, zoneName } from "@/components/portal/seo";
+import { getAvailableProperties } from "@/components/portal/data";
 import { GUIDES, GUIDES_MODIFIED, GUIDES_PUBLISHED, GUIDE_LANDINGS, guideBySlug } from "@/components/portal/guides";
 
 type Params = Promise<{ slug: string }>;
@@ -43,7 +44,13 @@ export default async function GuiaPage({ params }: { params: Params }) {
     datePublished: GUIDES_PUBLISHED, dateModified: GUIDES_MODIFIED,
   };
   const others = GUIDES.filter((o) => o.slug !== g.slug).slice(0, 3);
-  const explore = GUIDE_LANDINGS[g.slug] || [];
+  let explore: { path: string; label: string }[] = (GUIDE_LANDINGS[g.slug] || []).map((l) => ({ path: l.path, label: l[lang] }));
+  if (g.slug === "titulo-de-propiedad-vs-derechos-posesorios") {
+    // Land is where possessory rights come up: link the areas with the most lots.
+    const props = await getAvailableProperties();
+    explore = [...explore, ...collectLandings(props).filter((l) => l.op === "venta" && l.type === "terrenos" && l.zone).slice(0, 6)
+      .map((l) => ({ path: landingPath(l), label: `${tr(lang).landing.title(lang === "en" ? "Land" : "Terrenos", "venta", zoneName(props, l.zone!))} (${l.count})` }))];
+  }
 
   return (
     <div className="min-h-screen bg-[#FBF8F3] text-[#1E1A15]" style={SANS}>
@@ -95,7 +102,7 @@ export default async function GuiaPage({ params }: { params: Params }) {
           <div className="flex flex-wrap gap-2">
             {explore.map((l) => (
               <Link key={l.path} href={h(l.path)} className="px-4 py-2 rounded-full bg-white border border-[#E9E0D0] text-sm hover:border-[#B8945F] transition-colors">
-                {l[lang]}
+                {l.label}
               </Link>
             ))}
           </div>
