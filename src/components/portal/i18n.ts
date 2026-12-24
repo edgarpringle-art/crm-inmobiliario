@@ -58,7 +58,7 @@ const es = {
   },
   reviews: {
     eyebrow: "Opiniones", title: "La experiencia de nuestros clientes",
-    source: "Opinión en Google", sourceTranslated: "Opinión en Google (traducida)", link: "Ver en Google",
+    source: "Opinión en Google", sourceTranslated: "Opinión en Google (traducida)", more: "Leer más", less: "Leer menos", prev: "Opinión anterior", next: "Opinión siguiente",
     stars: (n: number) => `${n} de 5 estrellas`,
   },
   servicesTeaser: {
@@ -351,7 +351,7 @@ const en: typeof es = {
   },
   reviews: {
     eyebrow: "Reviews", title: "What our clients experience",
-    source: "Google review", sourceTranslated: "Google review (translated)", link: "See on Google",
+    source: "Google review", sourceTranslated: "Google review (translated)", more: "Read more", less: "Read less", prev: "Previous review", next: "Next review",
     stars: (n: number) => `${n} out of 5 stars`,
   },
   servicesTeaser: {

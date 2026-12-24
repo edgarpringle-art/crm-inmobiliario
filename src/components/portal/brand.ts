@@ -16,9 +16,6 @@ export const BROKER = {
   mapsUrl: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("P.H. Atrium, Calle 53 Este, Obarrio, Panamá"),
 };
 
-/** Google Business Profile, where clients leave reviews. */
-export const GOOGLE_PROFILE = "https://www.google.com/maps?cid=12895375221734353842";
-
 export const waLink = (text?: string) =>
   `https://wa.me/${BROKER.phone}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 
